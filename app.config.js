@@ -21,7 +21,6 @@ window.APP = {
   nav: [
     { title: '私有化管理', open: true, items: [
       { page: 'projects', label: '项目管理', icon: 'layers', href: 'index.html', badge: '6' },
-      { page: 'project',  label: '项目详情', icon: 'file',  href: 'views/project.html', sub: true },
       { page: 'files',    label: '配置文件中心', icon: 'folder', href: 'views/files.html' }
     ]},
     { title: '系统管理', open: true, items: [
@@ -29,7 +28,7 @@ window.APP = {
     ]}
   ],
   /* 不在菜单中的页面（流程页）归属，用于面包屑展示 */
-  crumbGroup: { upload: '系统管理', result: '系统管理', imports: '系统管理' },
+  crumbGroup: { project: '私有化管理', upload: '系统管理', result: '系统管理', imports: '系统管理' },
   notifications: [
     { type: 'warning', unread: true,  title: '配置导入失败', desc: '导入在「提交变更」阶段失败，已写入的变更全部撤销，未产生任何变更', time: '12 分钟前' },
     { type: 'success', unread: true,  title: '配置文件已生成', desc: '项目「海外社交娱乐」配置文件已生成，可前往配置文件中心下载', time: '1 小时前' },
