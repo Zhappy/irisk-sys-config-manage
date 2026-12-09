@@ -191,18 +191,10 @@
       </div>`;
   }
   function editMeta() {
-    const d = M().project;
     UI.modal({
-      title: '修改配置 · 元数据', width: 'md', okText: '保存配置',
-      body: `<div class="alert info" style="margin-bottom:12px">${icon('info', 15)}<div><b>只允许新增，不允许删除</b>
-        <p>取消勾选仅表示不纳入本次初始化，不会删除系统中已有的枚举或字段。</p></div></div>
-        <div class="meta-chk-list">${d.metadata.map(m => `<label class="chk meta-chk"><input type="checkbox" checked data-meta-chk="${esc(m.table)}">
-          <span><b>${esc(m.name)}</b><span class="mono">${esc(m.table)}</span></span></label>`).join('')}</div>`,
-      onOk: (ov) => {
-        const n = ov.querySelectorAll('[data-meta-chk]:checked').length;
-        UI.closeModal();
-        UI.toast(`元数据配置已保存：本次纳入 ${n} 类初始化数据，请重新生成配置文件`, 'success');
-      }
+      title: '修改配置 · 元数据', width: 'sm',
+      body: `<div class="alert info" style="margin:0">${icon('info', 15)}<div><b>无需改动，沿用已有方式</b></div></div>`,
+      footer: `<button class="btn primary" data-close>我知道了</button>`
     });
   }
   function editStrategy() {
