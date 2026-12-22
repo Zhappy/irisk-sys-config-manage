@@ -32,9 +32,9 @@
     btn.innerHTML = `<span class="spin"></span>${btn.dataset.loadingText || '处理中'}`;
     setTimeout(() => { btn._loading = false; btn.classList.remove('is-loading'); btn.innerHTML = old; done && done(); }, ms == null ? 700 : ms);
   }
-  const TAGS = { '已上线': 'green', '启用': 'green', '成功': 'green', '导入成功': 'green', '导入中': 'blue',
-    '停用': 'red', '失败': 'red', '导入失败': 'red', '待确认': 'orange', '待检测': 'gray', '检测中': 'blue',
-    '待同步': 'orange', '配置中': 'gray', '未上线': 'orange' };
+  const TAGS = { '已上线': 'green', '启用': 'green', '成功': 'green', '导入成功': 'green', '导入中': 'blue', '进行中': 'blue',
+    '停用': 'red', '失败': 'red', '导入失败': 'red', '部分失败': 'orange', '待确认': 'orange', '待检测': 'gray', '检测中': 'blue',
+    '待同步': 'orange', '配置中': 'gray', '未上线': 'orange', '已回滚': 'orange', '处理成功': 'green' };
   function tag(s, extra) { return `<span class="tag ${TAGS[s] || 'gray'} ${extra || ''}">${esc(s)}</span>`; }
   function diffTag(t) {
     const map = { add: ['新增', 'green'], mod: ['修改', 'orange'], same: ['不变', 'gray'], del: ['删除', 'red'] };
@@ -479,18 +479,25 @@
     const detail = scope.querySelector('[data-detail]');
     const renderDetail = n => {
       const kids = (n.children || []).filter(c => !c.virtual);
+      const counts = n.type === '策略集'
+        ? [['策略数量', kids.filter(c => c.type === '策略').length + ' 个'], ['检测器数量', ((n.children || []).find(c => c.virtual)?.children || []).length + ' 个']]
+        : n.type === '策略' ? [['规则集数量', kids.filter(c => c.type === '规则集').length + ' 个']]
+        : n.type === '规则集' ? [['规则数量', kids.filter(c => c.type === '规则').length + ' 条']]
+        : [];
+      const fieldPairs = (n.fields || []).map(f => `<div><span>${esc(f[0])}</span><b>${esc(f[1])}</b></div>`).join('');
       detail.innerHTML = `<div class="detail-h"><div><div class="detail-kicker">${esc(n.type)} · ${esc(n.code || '分组')}</div>
         <div class="detail-title">${esc(n.name)} ${n.status ? tag(n.status) : ''}</div></div>
         <button class="btn small" data-copy="${esc(n.code || '')}">${icon('copy', 13)} 复制 code</button></div>
         <div class="kv" style="margin:16px 0">
           <div><span>对象类型</span><b>${esc(n.type)}</b></div>
-          <div><span>code</span><b>${esc(n.code || '—')}</b></div>
+          <div><span>code（编号）</span><b>${esc(n.code || '—')}</b></div>
           <div><span>状态</span><b>${esc(n.status || '—')}</b></div>
-          <div><span>下挂对象</span><b>${kids.length ? kids.length + ' 项' : '—'}</b></div>
           ${n.level ? `<div><span>适用层级</span><b>${esc(n.level)}</b></div><div><span>适用范围</span><b>${esc(n.scope)}</b></div>` : ''}
+          ${counts.map(c => `<div><span>${esc(c[0])}</span><b>${esc(c[1])}</b></div>`).join('')}
         </div>
+        ${fieldPairs ? `<div class="dw-sec"><div class="dw-h">基础信息</div><div class="kv kv-2">${fieldPairs}</div></div>` : ''}
         ${n.detail ? `<div class="dw-sec"><div class="dw-h">配置说明</div><p class="dw-p">${esc(n.detail)}</p></div>` : ''}
-        ${kids.length ? `<div class="dw-sec"><div class="dw-h">下挂对象</div><div class="child-list">
+        ${kids.length ? `<div class="dw-sec"><div class="dw-h">旗下挂载</div><div class="child-list">
           ${kids.map(k => `<button class="child-item" data-node="${k.id}"><span class="tree-type">${esc(k.type)}</span><b>${esc(k.name)}</b><span class="mono">${esc(k.code || '')}</span>${k.status ? tag(k.status) : ''}</button>`).join('')}
         </div></div>` : ''}
         ${src ? `<div class="dw-sec"><div class="dw-h">来源</div><p class="dw-p">${esc(src)}</p></div>` : ''}`;
@@ -605,6 +612,7 @@
               <div class="stat same"><b>${sameN}</b><span>保持不变</span><small>code 与内容均一致，不做任何写入，不列入变更明细</small></div>
               <div class="stat del"><b>0</b><span>删除对象</span><small>本次导入不删除任何策略或规则</small></div>
             </div>
+            <div class="alert neutral count-note">${icon('info', 15)}<div><b>变更统计口径</b><p>${esc(u.countNote || '')}</p></div></div>
             <div class="risk-block">
               <div class="risk-h">${icon('warning', 15)} 风险提示 <span class="muted">共 ${u.risks.length} 项</span></div>
               ${u.risks.map(r => `<div class="risk-item">
@@ -612,7 +620,7 @@
                 <div><b>${esc(r.title)}</b>
                 <p>${esc(r.desc)}</p></div></div>`).join('')}
             </div>
-            <div class="diff-h">变更明细 <span class="muted">按 策略集 → 检测器 / 策略 → 规则集 → 规则 → 条件 分层</span></div>
+            <div class="diff-h">变更明细 <span class="muted">按 策略集 → 检测器 / 策略 → 规则集 → 规则 分层，点击行可展开查看条件等子级明细</span></div>
             <div class="diff-filter">
               <select data-df-level aria-label="类型"><option value="">类型：全部</option>${[...new Set(u.diffs.map(d => d.level))].map(x => `<option>${esc(x)}</option>`).join('')}</select>
               <label class="tf-search">${icon('search', 14)}<input type="search" data-df-code placeholder="按 code 筛选"></label>
@@ -625,7 +633,7 @@
         </div>
       </div>
       <div class="confirm-bar" data-stage="diff" hidden>
-        <div><b>确认导入全部 ${total} 项变更？</b><span>需确认后才会执行写入；任一对象写入失败则本次导入失败，已写入的变更全部撤销，不留部分结果。</span></div>
+        <div><b>确认导入 ${total} 项变更？</b><span>确认后按策略集逐一更新：单个策略集内任一环节失败，将回退该策略集并继续处理下一个；导入在后台异步执行，关闭本页不影响进度。导入过程将影响线上过检数据，请确认当前处于业务低峰期。</span></div>
         <div class="confirm-acts">
           <button class="btn" data-act="cancel">取消</button>
           <button class="btn primary" data-act="confirm">${icon('check', 15)} 确认导入</button>
@@ -634,6 +642,7 @@
   }
   function mountUpload(root) {
     const u = M().upload;
+    const total = u.diffs.filter(d => d.type !== 'same').length;
     const setStep = n => root.querySelectorAll('.step').forEach((s, i) => s.classList.toggle('on', i <= n));
     const picked = root.querySelector('[data-picked]'), parseBtn = root.querySelector('[data-parse]'), drop = root.querySelector('[data-drop]');
     const fill = f => {
@@ -679,15 +688,25 @@
       const changedAll = u.diffs.filter(d => d.type !== 'same');
       const picked = changedAll.filter(d => (f === 'all' || d.type === f) && (!lv || d.level === lv)
         && (!code || d.code.toLowerCase().includes(code)) && (!set || d.set === set));
-      const rows = picked.map(d => `<tr>
+      const rows = picked.map((d, idx) => {
+        const hasSub = (d.sub && d.sub.length) ? d.sub.length : 0;
+        const subRows = hasSub ? `<div class="diff-sub"><table class="table sub-table">
+          <thead><tr><th style="width:90px">明细类型</th><th>明细项</th><th style="width:230px">当前值</th><th style="width:240px">目标值（配置文件）</th></tr></thead>
+          <tbody>${d.sub.map(x => `<tr><td><span class="dt ${x.t === '条件' ? 'dt-cond' : 'dt-field'}">${esc(x.t)}</span></td>
+            <td>${esc(x.k)}</td><td class="mono diff-old">${esc(x.before)}</td><td class="mono diff-new">${esc(x.after)}</td></tr>`).join('')}</tbody>
+        </table></div>` : '';
+        return `<tr class="diff-main${hasSub ? ' has-sub' : ''}" data-main="${idx}">
         <td><span class="lvl lvl-${esc(d.level.split(' ')[0])}">${esc(d.level)}</span></td>
         <td class="mono">${esc(d.code)}</td>
         <td><b>${esc(d.name)}</b><div class="cell-sub">${esc(d.set)}</div></td>
         <td>${diffTag(d.type)}</td><td>${esc(d.field)}</td><td>${esc(d.impact)}</td>
-        <td>${(d.risks || []).map(r => `<span class="risk-chip">${r}</span>`).join(' ')}</td></tr>`).join('');
+        <td>${(d.risks || []).map(r => `<span class="risk-chip">${r}</span>`).join(' ')}</td>
+        <td>${hasSub ? `<button class="link diff-exp" data-exp="${idx}">${icon('chevron-right', 13)} 明细 ${hasSub}</button>` : '<span class="muted">—</span>'}</td></tr>
+        <tr class="diff-sub-row" data-sub="${idx}" hidden><td colspan="8">${subRows}</td></tr>`;
+      }).join('');
       tbl.innerHTML = table([
         { text: '类型', w: '110px' }, { text: 'code', w: '130px' }, { text: '名称 / 所属' }, { text: '变更', w: '70px' },
-        { text: '变更字段', w: '200px' }, { text: '影响说明' }, { text: '风险', w: '100px' }
+        { text: '变更字段', w: '220px' }, { text: '影响说明' }, { text: '风险', w: '90px' }, { text: '明细', w: '80px' }
       ], rows, { foot: `<div class="table-foot"><span class="muted">显示 ${picked.length} / ${changedAll.length} 条变更</span></div>` });
       const active = !!(lv || code || set);
       dfReset.hidden = !active;
@@ -698,6 +717,15 @@
     [dfCode].forEach(x => { x.addEventListener('input', renderDiff); x.addEventListener('search', renderDiff); });
     dfReset.addEventListener('click', () => { dfLv.value = ''; dfCode.value = ''; dfSet.value = ''; renderDiff(); });
     renderDiff();
+    tbl.addEventListener('click', e => {
+      const exp = e.target.closest('[data-exp]');
+      if (exp) {
+        e.stopPropagation();
+        const i = +exp.dataset.exp;
+        const sub = tbl.querySelector(`[data-sub="${i}"]`);
+        if (sub) { sub.hidden = !sub.hidden; exp.querySelector('.ico')?.classList.toggle('rot'); }
+      }
+    });
     bindSeg(root, 'diff', v => { segType = v; renderDiff(); });
     root.querySelector('[data-act="cancel"]').addEventListener('click', () => UI.confirm({
       title: '放弃本次导入？', okText: '放弃', danger: true, width: 420,
@@ -706,20 +734,133 @@
     }));
     root.querySelector('[data-act="confirm"]').addEventListener('click', () => {
       UI.modal({
-        title: '确认导入并立即生效', width: 'lg', okText: `确认导入 ${total} 项变更`,
-        body: `<div class="alert danger">${icon('warning', 15)}<div><b>本次导入存在 ${u.risks.length} 项风险，请逐项确认</b>
-          <p>已上线规则的变更将在导入成功后立即生效，无需重新发布；共用检测器的变更会同时影响引用它的全部策略；本地人工修改将被覆盖。</p></div></div>
+        title: '导入前严重告警与确认', width: 'lg', okText: `确认导入 ${total} 项变更`,
+        body: `<div class="alert peak-warn">${icon('warning', 18)}<div><b>严重告警：导入过程将影响线上过检数据的使用</b>
+          <p>导入更新期间，涉及变更的策略集对应的线上过检数据将短暂受影响（使用旧配置或延迟生效）。请确认当前处于业务低峰期；如当前非低峰期，请取消并选择低峰期再执行。</p></div></div>
+          <label class="chk confirm-chk"><input type="checkbox" data-peak> 我已确认当前处于业务低峰期，并知晓导入将短暂影响线上过检数据</label>
+          <div class="alert danger" style="margin-top:12px">${icon('warning', 15)}<div><b>本次导入存在 ${u.risks.length} 项风险，请逐项确认</b>
+          <p>已上线规则的变更将在导入成功后立即生效；共用检测器的变更会同时影响引用它的全部策略；本地人工修改将被覆盖。</p></div></div>
           <div class="confirm-list">${u.risks.map(r => `<div class="confirm-item"><span class="risk-id">${r.id}</span><div><b>${esc(r.title)}</b><span>${esc(r.desc)}</span></div></div>`).join('')}</div>
           <label class="chk confirm-chk"><input type="checkbox" data-agree> 我已知晓上述变更会立即生效，并确认覆盖本地人工修改</label>`,
         onMount: ov => {
           const ok = ov.querySelector('[data-ok]'); ok.disabled = true;
-          ov.querySelector('[data-agree]').addEventListener('change', e => { ok.disabled = !e.target.checked; });
+          const peak = ov.querySelector('[data-peak]'), agree = ov.querySelector('[data-agree]');
+          const gate = () => { ok.disabled = !(peak.checked && agree.checked); };
+          peak.addEventListener('change', gate); agree.addEventListener('change', gate);
         },
-        onOk: (ov, ok) => loading(ok, () => location.href = 'result.html', 1100)
+        onOk: (ov, ok) => loading(ok, () => location.href = 'importing.html', 900)
       });
     });
   }
 
+  /* ============================================================
+     4.5 导入执行（异步进度 · 按策略集逐一更新）
+     ============================================================ */
+  function importing() {
+    const im = M().importing;
+    const taskRow = (x, state) => {
+      const st = state === 'done'
+        ? (x.status === 'success' ? '<span class="tag green">处理成功</span>' : '<span class="tag orange">失败 · 已回滚</span>')
+        : (state === 'run' ? '<span class="tag blue">处理中…</span>' : '<span class="tag gray">排队中</span>');
+      return `<div class="imp-task ${x.status}" data-task="${x.id}" data-status="${state}">
+        <div class="imp-task-h">
+          <span class="imp-n">${esc(x.name)}</span><span class="mono">${esc(x.set)}</span>
+          <span class="imp-state">${st}</span>
+        </div>
+        <div class="imp-progress"><span data-bar></span></div>
+        <div class="imp-task-m">
+          <span data-msg>${state === 'done' ? (x.status === 'success' ? `新增 ${x.add} · 修改 ${x.mod} · 耗时 ${x.dur}` : '处理失败，已回滚本策略集') : (state === 'run' ? '正在写入策略集下对象…' : '等待执行')}</span>
+          <span class="mono" data-err hidden></span>
+        </div>
+      </div>`;
+    };
+    const okN = im.tasks.filter(x => x.status === 'success').length;
+    const failN = im.total.fail;
+    return head('导入执行', `任务 ${im.taskId} · 配置文件 ${im.file}`,
+        `<a class="btn" href="config.html">${icon('arrow-left', 15)} 返回配置管理</a>`)
+      + `<div class="content">
+        <div class="card" data-span="12">
+          <div class="card-head"><div><div class="card-title">导入进度</div><div class="card-sub">导入在后台异步执行，关闭本页不影响导入进度，可稍后到「导入记录」查看结果</div></div>
+            <div class="card-tools"><span class="chip blue">异步任务</span><span data-imp-summary></span></div></div>
+          <div class="card-body">
+            <div class="imp-overview">
+              <div class="imp-total"><b data-total-done>0</b><span>/ ${im.total.sets} 个策略集已完成</span></div>
+              <div class="imp-bar"><span data-imp-bar></span></div>
+              <div class="imp-tags"><span>新增 <b>${im.total.add}</b></span><span>修改 <b>${im.total.mod}</b></span><span>策略集 <b>${im.total.sets}</b></span></div>
+            </div>
+            <div class="imp-list" data-tasks>
+              ${im.tasks.map(x => taskRow(x, 'queued')).join('')}
+            </div>
+            <div class="imp-done" data-stage-done hidden>
+              <b>全部策略集处理完成：${okN} 个成功 · ${failN} 个失败（已回滚）</b>
+              <span>失败点与原因可在导入结果页查看，执行日志可下载用于定位。</span>
+              <div class="imp-done-acts">
+                <button class="btn primary" data-act="result">${icon('check', 15)} 查看导入结果</button>
+                <a class="btn" href="config.html">返回配置管理</a>
+              </div>
+            </div>
+            <div class="alert info" style="margin-top:14px">${icon('info', 15)}<div><b>后台继续执行</b><p>本页面关闭后任务不受影响；任务完成后可在「导入记录」中查看结果、下载执行日志。单个策略集失败不会影响其他策略集：失败前先记录该策略集数据库状态，任一步骤失败即回退该策略集，并继续处理下一个策略集。</p></div></div>
+          </div>
+        </div>
+      </div>`;
+  }
+  function mountImporting(root) {
+    const im = M().importing;
+    const list = root.querySelector('[data-tasks]');
+    const totalBar = root.querySelector('[data-imp-bar]');
+    const totalDone = root.querySelector('[data-total-done]');
+    const summary = root.querySelector('[data-imp-summary]');
+    const setTask = (id, state) => {
+      const el = list.querySelector(`[data-task="${id}"]`);
+      if (!el) return;
+      el.dataset.status = state;
+      el.classList.toggle('running', state === 'run');
+      const st = el.querySelector('.imp-state');
+      const bar = el.querySelector('[data-bar]');
+      const msg = el.querySelector('[data-msg]');
+      const err = el.querySelector('[data-err]');
+      const task = im.tasks.find(x => x.id === id);
+      if (state === 'run') {
+        st.innerHTML = '<span class="tag blue">处理中…</span>';
+        bar.style.width = '55%';
+        msg.textContent = '正在写入策略集下对象…';
+      } else if (state === 'done') {
+        bar.style.width = '100%';
+        if (task.status === 'success') {
+          st.innerHTML = '<span class="tag green">处理成功</span>';
+          msg.textContent = `新增 ${task.add} · 修改 ${task.mod} · 耗时 ${task.dur}`;
+        } else {
+          st.innerHTML = '<span class="tag orange">失败 · 已回滚</span>';
+          msg.textContent = '处理失败，已回滚本策略集';
+          if (err) { err.hidden = false; err.textContent = `${task.error.stage}：${task.error.reason}`; }
+        }
+        const done = [...list.querySelectorAll('[data-task]')].filter(x => x.dataset.status === 'done').length;
+        totalDone.textContent = done;
+        totalBar.style.width = (done / im.total.sets * 100) + '%';
+        if (done === im.total.sets) {
+          const okN = im.tasks.filter(x => x.status === 'success').length;
+          summary.innerHTML = `<span class="chip green">成功 ${okN}</span><span class="chip orange">失败 ${im.total.fail}</span>`;
+          root.querySelector('[data-stage-done]').hidden = false;
+          root.querySelector('[data-stage-done]').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+    };
+    const steps = [];
+    im.tasks.forEach(t => { steps.push(['run', t.id]); steps.push(['done', t.id]); });
+    let i = 0;
+    const tick = () => {
+      if (i >= steps.length) return;
+      const [state, id] = steps[i++];
+      setTask(id, state);
+      setTimeout(tick, state === 'run' ? 700 : 520);
+    };
+    root.querySelector('[data-act="result"]').addEventListener('click', () => location.href = 'result.html?result=partial');
+    setTimeout(tick, 600);
+  }
+
+  /* ============================================================
+     4.6 配置文件中心
+     ============================================================ */
   /* ============================================================
      4.5 配置文件中心
      ============================================================ */
@@ -753,48 +894,68 @@
      5. 执行结果（成功 / 失败）
      ============================================================ */
   function result() {
-    const fail = new URLSearchParams(location.search).get('result') === 'fail';
-    const r = fail ? M().result.fail : M().result.success;
-    const changed = M().upload.diffs.filter(d => d.type !== 'same');
-    const addN = M().upload.diffs.filter(d => d.type === 'add').length;
-    const modN = M().upload.diffs.filter(d => d.type === 'mod').length;
-    const detailRows = changed.map(d => `<tr><td>${diffTag(d.type)}</td><td><span class="lvl lvl-${esc(d.level.split(' ')[0])}">${esc(d.level)}</span></td>
+    const q = new URLSearchParams(location.search).get('result') || 'partial';
+    const mode = ['success', 'partial', 'fail'].includes(q) ? q : 'partial';
+    const r = M().result[mode] || M().result.partial;
+    const imp = M().importing.tasks;
+    const tasks = mode === 'success' ? imp.map(t => ({ ...t, status: 'success' }))
+      : mode === 'fail' ? r.failed.map((f, i) => ({ id: 'F' + (i + 1), set: f.set, name: f.name, status: 'fail', add: 0, mod: 0, dur: '—', error: f }))
+      : imp;
+    const committed = r.add + r.mod;
+    const changedAll = M().upload.diffs.filter(d => d.type !== 'same' && !d.set.includes('SS20230208003'));
+    const detailRows = changedAll.map(d => `<tr><td>${diffTag(d.type)}</td><td><span class="lvl lvl-${esc(d.level.split(' ')[0])}">${esc(d.level)}</span></td>
       <td class="mono">${esc(d.code)}</td><td>${esc(d.name)}</td><td>${esc(d.field)}</td></tr>`).join('');
-    const meta = fail ? '<span>2026-12-08 09:15:09</span><span>耗时 5.4s</span><span>操作人 郑英乐</span>'
-      : '<span>2026-12-08 10:32:11</span><span>耗时 4.9s</span><span>操作人 郑英乐</span>';
-    const banner = fail
+    const meta = '<span>2026-12-08 09:15:09</span><span>耗时 5.4s</span><span>操作人 郑英乐</span>';
+    const banner = mode === 'success'
+      ? `<div class="banner success"><span class="banner-ico">${icon('check-circle', 22)}</span><div class="banner-b">
+          <div class="banner-t">导入成功 <span class="tag green">全部策略集已生效</span></div>
+          <div class="banner-d">${r.sets} 个策略集全部处理完成，本次成功写入新增 ${r.add} 项、修改 ${r.mod} 项，变更已立即生效。</div>
+          <div class="banner-m">${meta}</div></div></div>`
+      : mode === 'fail'
       ? `<div class="banner danger"><span class="banner-ico">${icon('x-circle', 22)}</span><div class="banner-b">
           <div class="banner-t">导入失败 <span class="tag red">未产生任何变更</span></div>
-          <div class="banner-d">本次导入在「${esc(r.error.stage)}」阶段失败，系统配置与导入前完全一致。请根据下方失败原因修正配置文件后重新上传，完整过程可下载执行日志查看。</div>
+          <div class="banner-d">${r.sets} 个策略集全部处理失败，每个失败的策略集均已回滚到导入前状态，系统配置与导入前一致。请查看失败点并下载执行日志定位原因。</div>
           <div class="banner-m">${meta}</div></div></div>`
-      : `<div class="banner success"><span class="banner-ico">${icon('check-circle', 22)}</span><div class="banner-b">
-          <div class="banner-t">导入成功 <span class="tag green">已生效</span></div>
-          <div class="banner-d">已完成 ${changed.length} 项变更，全部变更已生效。如需调整配置，请修改项目配置并重新生成配置文件后导入。</div>
+      : `<div class="banner partial"><span class="banner-ico">${icon('warning', 22)}</span><div class="banner-b">
+          <div class="banner-t">导入部分成功 <span class="tag orange">${r.ok} 个策略集生效 · ${r.fail} 个失败已回滚</span></div>
+          <div class="banner-d">${r.ok} 个策略集处理成功并已生效（新增 ${r.add} 项、修改 ${r.mod} 项）；${r.fail} 个策略集处理失败并已回滚到导入前状态，未产生任何变更。请查看下方失败点，下载执行日志定位失败原因。</div>
           <div class="banner-m">${meta}</div></div></div>`;
-    const errCard = fail ? `<div class="card" data-span="12"><div class="card-head"><div><div class="card-title">失败定位</div></div>
-      <div class="card-tools"><button class="btn small" data-copy-err>${icon('copy', 13)} 复制诊断信息</button></div></div>
-      <div class="card-body"><div class="err-box">
-        <div class="err-kv"><div><span>失败阶段</span><b>${esc(r.error.stage)}</b></div><div><span>对象类型</span><b>${esc(r.error.objType)}</b></div>
-        <div><span>对象 code</span><b class="mono">${esc(r.error.code)}</b></div><div><span>字段路径</span><b class="mono">${esc(r.error.field)}</b></div></div>
-        <div class="err-reason"><span>失败原因</span><p>${esc(r.error.reason)}</p></div>
-      </div>
-      </div></div>` : '';
-    const successCards = fail ? '' : `
+    const taskRows = tasks.map(t => `<div class="set-task ${t.status}">
+      <div class="set-task-l"><span class="set-dot ${t.status}"></span><div><b>${esc(t.name)}</b><span class="mono">${esc(t.set)}</span></div></div>
+      <div class="set-task-r">${t.status === 'success' ? `<span class="tag green">处理成功</span><span class="muted">新增 ${t.add} · 修改 ${t.mod} · 耗时 ${t.dur}</span>`
+        : `<span class="tag orange">失败 · 已回滚</span><span class="muted">本策略集未产生任何变更</span>`}</div>
+    </div>`).join('');
+    const taskCard = `<div class="card" data-span="12"><div class="card-head"><div><div class="card-title">策略集处理结果</div>
+      <div class="card-sub">按策略集逐一更新，单个策略集失败即回滚该策略集，不影响其他策略集</div></div></div>
+      <div class="card-body">${taskRows}</div></div>`;
+    const errCard = r.failed && r.failed.length ? `<div class="card" data-span="12"><div class="card-head"><div><div class="card-title">失败点（已回滚）</div>
+      <div class="card-sub">共 ${r.failed.length} 个策略集失败，每个失败点均给出定位信息，可下载执行日志查看完整过程</div></div></div>
+      <div class="card-body">${r.failed.map(f => `<div class="fail-point">
+        <div class="fail-point-h"><b>${esc(f.name)}</b><span class="mono">${esc(f.set)}</span><span class="tag orange">已回滚</span></div>
+        <div class="err-kv"><div><span>失败阶段</span><b>${esc(f.stage)}</b></div><div><span>对象类型</span><b>${esc(f.objType)}</b></div>
+        <div><span>对象 code</span><b class="mono">${esc(f.code)}</b></div><div><span>字段路径</span><b class="mono">${esc(f.field)}</b></div></div>
+        <div class="err-reason"><span>失败原因</span><p>${esc(f.reason)}</p></div>
+        <button class="btn small" data-copy-err="${esc(f.code)}">${icon('copy', 13)} 复制诊断信息</button>
+      </div>`).join('')}</div></div>` : '';
+    const successCards = committed > 0 ? `
         <div class="card" data-span="12"><div class="card-head"><div><div class="card-title">变更摘要</div></div></div>
           <div class="card-body"><div class="stat-grid two">
-            <div class="stat add"><b>${addN}</b><span>新增</span></div>
-            <div class="stat mod"><b>${modN}</b><span>修改</span></div>
+            <div class="stat add"><b>${r.add}</b><span>新增（成功写入）</span></div>
+            <div class="stat mod"><b>${r.mod}</b><span>修改（成功写入）</span></div>
           </div></div></div>
         <div class="card" data-span="12"><div class="card-head"><div><div class="card-title">已写入的变更明细</div></div></div>
-          <div class="card-body flush">${table([{ text: '变更', w: '70px' }, { text: '类型', w: '120px' }, { text: 'code' }, { text: '名称' }, { text: '变更字段' }], detailRows)}</div></div>`;
-    return head(fail ? '导入结果 · 失败' : '导入结果 · 成功', '项目「海外社交娱乐」 · 2026-12-08 10:32',
+          <div class="card-body flush">${table([{ text: '变更', w: '70px' }, { text: '类型', w: '120px' }, { text: 'code' }, { text: '名称' }, { text: '变更字段' }], detailRows)}</div></div>` : '';
+    const title = mode === 'success' ? '导入结果 · 成功' : mode === 'fail' ? '导入结果 · 失败' : '导入结果 · 部分失败';
+    return head(title, '项目「海外社交娱乐」 · 2026-12-08 09:15',
         `<button class="btn" data-act="log">${icon('download', 15)} 下载执行日志文件</button>`)
-      + `<div class="content">${banner}${successCards}${errCard}</div>`;
+      + `<div class="content">${banner}${taskCard}${successCards}${errCard}</div>`;
   }
   function mountResult(root) {
-    root.querySelector('[data-copy-err]')?.addEventListener('click', () => UI.copy('阶段：提交变更｜对象：规则 R20230208001｜字段：conditions[1].threshold｜原因：阈值低于元数据最小值约束'));
+    root.querySelectorAll('[data-copy-err]').forEach(b => b.addEventListener('click', () => {
+      UI.copy(`策略集：${b.closest('.fail-point')?.querySelector('.mono')?.textContent || ''}｜阶段：${b.closest('.fail-point')?.querySelector('.err-kv')?.children[0]?.querySelector('b')?.textContent || ''}｜对象：${b.dataset.copyErr}｜原因：${b.closest('.fail-point')?.querySelector('.err-reason p')?.textContent || ''}`);
+    }));
     root.querySelector('[data-act="log"]').addEventListener('click', e => loading(e.currentTarget, () =>
-      UI.toast('执行日志 irisk-import-20261208-1032.log 已开始下载', 'success'), 500));
+      UI.toast('执行日志 irisk-import-20261208-0915.log 已开始下载', 'success'), 500));
   }
 
   /* ============================================================
@@ -802,26 +963,32 @@
      ============================================================ */
   function imports() {
     const d = M().imports;
+    const linkFor = r => r.status === '导入中' ? 'importing.html'
+      : r.status === '导入成功' ? 'result.html?result=success'
+      : r.status === '部分失败' ? 'result.html?result=partial' : 'result.html?result=fail';
     const rows = d.rows.map((r, i) => `<tr data-imp="${i}" data-status="${esc(r.status)}">
       <td class="nowrap"><b>${esc(r.time)}</b></td>
       <td><b class="mono">${esc(r.file)}</b></td>
       <td>${esc(r.user)}</td>
-      <td class="nowrap">${r.dur}</td>
-      <td class="nowrap"><span class="green-t">${r.add}</span> <span class="muted">/</span> <span class="orange-t">${r.mod}</span></td>
-      <td>${tag(r.status)}</td>
-      <td class="mono fail-reason">${esc(r.status === '导入失败' ? r.reason : '—')}</td>
-      <td class="ops"><a class="link" href="result.html${r.status === '导入失败' ? '?result=fail' : ''}">查看结果</a>
+      <td class="nowrap">${r.status === '导入中' ? '<span class="muted">进行中</span>' : r.dur}</td>
+      <td class="nowrap">${r.status === '导入中' ? '<span class="muted">—</span>' : `<span class="green-t">${r.add}</span> <span class="muted">/</span> <span class="orange-t">${r.mod}</span>`}</td>
+      <td>${tag(r.status)}${r.failSets > 0 ? `<div class="cell-sub">${r.failSets} 个策略集失败</div>` : ''}</td>
+      <td class="mono fail-reason">${r.status === '导入中' ? '后台执行中，关闭页面不影响进度'
+        : (r.status === '导入失败' || r.status === '部分失败') ? esc(r.reason) : '—'}</td>
+      <td class="ops">${r.status === '导入中'
+        ? `<a class="link" href="importing.html">查看进度</a>`
+        : `<a class="link" href="${linkFor(r)}">查看结果</a>`}
         <a class="link" data-dl="${i}">下载配置文件</a>
-        ${r.status === '导入成功' ? `<a class="link" data-cfg="${i}">查看配置明细</a>` : ''}</td></tr>`).join('');
+        ${(r.status === '导入成功' || r.status === '部分失败') ? `<a class="link" data-cfg="${i}">查看配置明细</a>` : ''}</td></tr>`).join('');
     return head('导入记录', '', `<button class="btn" data-act="refresh">${icon('refresh', 15)} 刷新</button>`)
       + `<div class="content"><div class="card" data-span="12">
         <div class="card-head"><div><div class="card-title">导入记录</div></div>
-          <div class="card-tools">${seg([{ k: 'all', t: '全部' }, { k: '导入成功', t: '导入成功' }, { k: '导入失败', t: '导入失败' }], 'all', 'imp')}</div></div>
+          <div class="card-tools">${seg([{ k: 'all', t: '全部' }, { k: '导入中', t: '导入中' }, { k: '导入成功', t: '导入成功' }, { k: '部分失败', t: '部分失败' }, { k: '导入失败', t: '导入失败' }], 'all', 'imp')}</div></div>
         <div class="card-body">${table([
           { text: '导入时间', w: '160px' }, { text: '配置文件', w: '260px' },
-          { text: '操作人', w: '90px' }, { text: '耗时', w: '80px' }, { text: '新增 / 修改', w: '110px' },
-          { text: '状态', w: '100px' }, { text: '失败原因', w: '260px' }, { text: '操作', w: '230px' }
-        ], rows, { foot: foot(d.rows.length), minW: '1200px' })}</div>
+          { text: '操作人', w: '90px' }, { text: '耗时', w: '90px' }, { text: '新增 / 修改', w: '110px' },
+          { text: '状态', w: '130px' }, { text: '失败原因 / 说明', w: '260px' }, { text: '操作', w: '230px' }
+        ], rows, { foot: foot(d.rows.length), minW: '1240px' })}</div>
       </div></div>`;
   }
   function mountImports(root) {
@@ -873,8 +1040,8 @@
     });
   }
 
-  const PAGES = { projects, project, config, files, upload, result, imports };
-  const MOUNTS = { projects: mountProjects, project: mountProject, config: mountConfig, files: mountFiles, upload: mountUpload, result: mountResult, imports: mountImports };
+  const PAGES = { projects, project, config, files, upload, importing, result, imports };
+  const MOUNTS = { projects: mountProjects, project: mountProject, config: mountConfig, files: mountFiles, upload: mountUpload, importing: mountImporting, result: mountResult, imports: mountImports };
   window.Content = {
     render(page, host) { host.innerHTML = (PAGES[page] || projects)(); this.mount(page, host); },
     mount(page, root) { if (MOUNTS[page]) MOUNTS[page](root); window.dispatchEvent(new Event('resize')); }

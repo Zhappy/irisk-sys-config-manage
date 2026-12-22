@@ -81,39 +81,80 @@ window.MOCK = {
   /* ---------- 配置内容查看（分层树） ---------- */
   tree: [
     { id: 'ss1', type: '策略集', code: 'SS20230207204903', name: '【通用】Web 基础策略集', status: '启用', level: '平台层', scope: 'Web 端',
+      fields: [ ['描述', 'Web 端通用基础策略集，覆盖注册 / 登录 / 互动场景'], ['备注', '平台级策略，全部业务共用'], ['更新时间', '2026-12-08 10:32'] ],
       children: [
-        { id: 's1', type: '策略', code: 'S20230208095608', name: '本地语言异常', status: '已上线', children: [
-          { id: 'rs1', type: '规则集', code: 'RS20230208001', name: '基础规则集', children: [
-            { id: 'r1', type: '规则', code: 'R20230208001', name: '注册地与语言不一致', status: '已上线', deps: ['m1'], detail: '条件逻辑：C1 AND C2；动作：拒绝 + 标记「高风险账号」' },
-            { id: 'r2', type: '规则', code: 'R20230208002', name: '语言切换频次异常', status: '已上线', deps: ['m1', 'p1'], detail: '条件逻辑：C1 AND (C2 OR C3)；动作：二次验证' }
+        { id: 's1', type: '策略', code: 'S20230208095608', name: '本地语言异常', status: '已上线',
+          fields: [ ['所属策略集', 'SS20230207204903'], ['优先级', 'P1'], ['执行方式', '同步执行'], ['备注', '—'], ['更新时间', '2026-12-08 10:32'] ],
+          children: [
+          { id: 'rs1', type: '规则集', code: 'RS20230208001', name: '基础规则集',
+            fields: [ ['所属策略', '本地语言异常（S20230208095608）'], ['备注', '基础校验规则统一维护'], ['更新时间', '2026-12-08 10:32'] ],
+            children: [
+            { id: 'r1', type: '规则', code: 'R20230208001', name: '注册地与语言不一致', status: '已上线', deps: ['m1'],
+              fields: [ ['所属规则集', 'RS20230208001'], ['条件数量', '2'], ['动作', '拒绝 + 标记「高风险账号」'], ['备注', '—'], ['更新时间', '2026-12-08 10:32'] ],
+              detail: '条件逻辑：C1 AND C2；动作：拒绝 + 标记「高风险账号」' },
+            { id: 'r2', type: '规则', code: 'R20230208002', name: '语言切换频次异常', status: '已上线', deps: ['m1', 'p1'],
+              fields: [ ['所属规则集', 'RS20230208001'], ['条件数量', '3'], ['动作', '二次验证'], ['备注', '—'], ['更新时间', '2026-12-08 10:32'] ],
+              detail: '条件逻辑：C1 AND (C2 OR C3)；动作：二次验证' }
           ]}
         ]},
-        { id: 's2', type: '策略', code: 'S20230208095609', name: '代理标识异常', status: '已上线', children: [
-          { id: 'rs2', type: '规则集', code: 'RS20230208002', name: '代理识别规则集', children: [
-            { id: 'r3', type: '规则', code: 'R20230208003', name: 'HTTP 头代理特征', status: '已上线', deps: ['lm1'], detail: '条件逻辑：C1 OR C2；动作：人脸核验' }
+        { id: 's2', type: '策略', code: 'S20230208095609', name: '代理标识异常', status: '已上线',
+          fields: [ ['所属策略集', 'SS20230207204903'], ['优先级', 'P2'], ['执行方式', '同步执行'], ['备注', '代理识别场景专用'], ['更新时间', '2026-12-01 09:12'] ],
+          children: [
+          { id: 'rs2', type: '规则集', code: 'RS20230208002', name: '代理识别规则集',
+            fields: [ ['所属策略', '代理标识异常（S20230208095609）'], ['备注', '—'], ['更新时间', '2026-12-01 09:12'] ],
+            children: [
+            { id: 'r3', type: '规则', code: 'R20230208003', name: 'HTTP 头代理特征', status: '已上线', deps: ['lm1'],
+              fields: [ ['所属规则集', 'RS20230208002'], ['条件数量', '2'], ['动作', '人脸核验'], ['备注', '—'], ['更新时间', '2026-12-01 09:12'] ],
+              detail: '条件逻辑：C1 OR C2；动作：人脸核验' }
           ]}
         ]},
-        { id: 's3', type: '策略', code: 'S20230208100114', name: 'API 篡改', status: '已上线', children: [
-          { id: 'rs3', type: '规则集', code: 'RS20230208003', name: '接口签名规则集', children: [
-            { id: 'r4', type: '规则', code: 'R20230208004', name: '签名校验失败', status: '已上线', deps: ['p1'], detail: '条件逻辑：C1 AND C2；动作：拒绝 + 记录' }
+        { id: 's3', type: '策略', code: 'S20230208100114', name: 'API 篡改', status: '已上线',
+          fields: [ ['所属策略集', 'SS20230207204903'], ['优先级', 'P1'], ['执行方式', '同步执行'], ['备注', '—'], ['更新时间', '2026-11-28 17:45'] ],
+          children: [
+          { id: 'rs3', type: '规则集', code: 'RS20230208003', name: '接口签名规则集',
+            fields: [ ['所属策略', 'API 篡改（S20230208100114）'], ['备注', '—'], ['更新时间', '2026-11-28 17:45'] ],
+            children: [
+            { id: 'r4', type: '规则', code: 'R20230208004', name: '签名校验失败', status: '已上线', deps: ['p1'],
+              fields: [ ['所属规则集', 'RS20230208003'], ['条件数量', '2'], ['动作', '拒绝 + 记录'], ['备注', '—'], ['更新时间', '2026-11-28 17:45'] ],
+              detail: '条件逻辑：C1 AND C2；动作：拒绝 + 记录' }
           ]}
         ]},
         { id: 'det', type: '检测器分组', name: '检测器（4）', virtual: true, children: [
-          { id: 'm1', type: '指标', code: 'M20230208001', name: '账号注册时长', detail: '统计口径：注册时间距当前请求的小时数；窗口 24h', status: '启用' },
-          { id: 'm2', type: '指标', code: 'M20230208002', name: '登录 IP 变更次数', detail: '统计口径：同一账号 24h 内登录 IP 去重数；窗口 24h', status: '启用' },
-          { id: 'p1', type: '预处理', code: 'P20230208001', name: '设备指纹归一化', detail: '将 12 类设备指纹字段归一化为 3 个标准字段', status: '启用' },
-          { id: 'lm1', type: '名单匹配器', code: 'LM20230208001', name: '高风险设备名单', detail: '匹配本地名单「高风险设备库」，未命中时放行', status: '启用' }
+          { id: 'm1', type: '指标', code: 'M20230208001', name: '账号注册时长',
+            fields: [ ['类型', '指标'], ['所属策略集', 'SS20230207204903'], ['被引用策略数', '3'], ['更新时间', '2026-12-08 10:32'] ],
+            detail: '统计口径：注册时间距当前请求的小时数；窗口 24h', status: '启用' },
+          { id: 'm2', type: '指标', code: 'M20230208002', name: '登录 IP 变更次数',
+            fields: [ ['类型', '指标'], ['所属策略集', 'SS20230207204903'], ['被引用策略数', '1'], ['更新时间', '2026-11-20 11:02'] ],
+            detail: '统计口径：同一账号 24h 内登录 IP 去重数；窗口 24h', status: '启用' },
+          { id: 'p1', type: '预处理', code: 'P20230208001', name: '设备指纹归一化',
+            fields: [ ['类型', '预处理'], ['所属策略集', 'SS20230207204903'], ['被引用策略数', '2'], ['更新时间', '2026-11-20 11:02'] ],
+            detail: '将 12 类设备指纹字段归一化为 3 个标准字段', status: '启用' },
+          { id: 'lm1', type: '名单匹配器', code: 'LM20230208001', name: '高风险设备名单',
+            fields: [ ['类型', '名单匹配器'], ['所属策略集', 'SS20230207204903'], ['引用名单', '高风险设备库（本地存在）'], ['被引用策略数', '1'], ['更新时间', '2026-12-01 09:12'] ],
+            detail: '匹配本地名单「高风险设备库」，未命中时放行', status: '启用' }
         ]},
       ]},
-    { id: 'ss2', type: '策略集', code: 'SS20230208002', name: '【通用】App 基础策略集', status: '启用', level: '业务层', scope: 'App 端', children: [
-      { id: 's4', type: '策略', code: 'S20230209001201', name: '设备多账号', status: '已上线', children: [
-        { id: 'rs4', type: '规则集', code: 'RS20230209001', name: '设备账号规则集', children: [
-          { id: 'r5', type: '规则', code: 'R20230209001', name: '单设备绑定多账号', status: '已上线', deps: ['m3'], detail: '条件逻辑：C1 AND C2；动作：限制登录' }
+    { id: 'ss2', type: '策略集', code: 'SS20230208002', name: '【通用】App 基础策略集', status: '启用', level: '业务层', scope: 'App 端',
+      fields: [ ['描述', 'App 端通用基础策略集，覆盖登录 / 充值 / 提现场景'], ['备注', '—'], ['更新时间', '2026-12-08 10:32'] ],
+      children: [
+      { id: 's4', type: '策略', code: 'S20230209001201', name: '设备多账号', status: '已上线',
+        fields: [ ['所属策略集', 'SS20230208002'], ['优先级', 'P1'], ['执行方式', '异步执行'], ['备注', '—'], ['更新时间', '2026-12-08 10:32'] ],
+        children: [
+        { id: 'rs4', type: '规则集', code: 'RS20230209001', name: '设备账号规则集',
+          fields: [ ['所属策略', '设备多账号（S20230209001201）'], ['备注', '—'], ['更新时间', '2026-12-08 10:32'] ],
+          children: [
+          { id: 'r5', type: '规则', code: 'R20230209001', name: '单设备绑定多账号', status: '已上线', deps: ['m3'],
+            fields: [ ['所属规则集', 'RS20230209001'], ['条件数量', '2'], ['动作', '限制登录'], ['备注', '—'], ['更新时间', '2026-12-08 10:32'] ],
+            detail: '条件逻辑：C1 AND C2；动作：限制登录' }
         ]}
       ]},
-      { id: 's5', type: '策略', code: 'S20230209100302', name: '充值盗卡', status: '已上线', children: [] },
+      { id: 's5', type: '策略', code: 'S20230209100302', name: '充值盗卡', status: '已上线',
+        fields: [ ['所属策略集', 'SS20230208002'], ['优先级', 'P1'], ['执行方式', '同步执行'], ['备注', '充值场景核心策略'], ['更新时间', '2026-12-08 10:32'] ],
+        children: [] },
       { id: 'det2', type: '检测器分组', name: '检测器（1）', virtual: true, children: [
-        { id: 'm3', type: '指标', code: 'M20230209002', name: '设备关联账号数', detail: '统计口径：同一设备 24h 内关联的去重账号数；窗口 24h', status: '启用' }
+        { id: 'm3', type: '指标', code: 'M20230209002', name: '设备关联账号数',
+          fields: [ ['类型', '指标'], ['所属策略集', 'SS20230208002'], ['被引用策略数', '1'], ['更新时间', '2026-11-20 11:02'] ],
+          detail: '统计口径：同一设备 24h 内关联的去重账号数；窗口 24h', status: '启用' }
       ]}
     ]}
   ],
@@ -128,21 +169,75 @@ window.MOCK = {
       { name: '归属校验', desc: 'code 相同但归属不同的对象将按「更新」覆盖', state: 'pass' }
     ],
     summary: { add: 8, mod: 4, same: 2, risk: 6, del: 0 },
+    countNote: '统计口径：新增 / 修改按独立配置对象计数（策略集、检测器、策略、规则集、规则、标签）。条件、条件逻辑、动作作为所属规则的子明细，并入所属规则，不单独计数。',
     diffs: [
-      { set: 'SS20230207204903 【通用】Web 基础策略集', level: '策略集', code: 'SS20230207204903', name: '【通用】Web 基础策略集', type: 'mod', field: '描述、适用范围', impact: '策略集基础信息变更，不影响已上线规则', risks: [] },
-      { set: 'SS20230207204903 【通用】Web 基础策略集', level: '检测器 · 指标', code: 'M20230208001', name: '账号注册时长', type: 'mod', field: '统计口径：24h → 72h', impact: '被 3 个策略共用，变更后立即生效', risks: ['RT-1'] },
-      { set: 'SS20230207204903 【通用】Web 基础策略集', level: '检测器 · 名单匹配器', code: 'LM20230208009', name: '高风险 IP 名单', type: 'add', field: '新增检测器', impact: '引用名单「高风险 IP 库」本地不存在，规则仍会创建', risks: ['RT-3'] },
+      { set: 'SS20230207204903 【通用】Web 基础策略集', level: '策略集', code: 'SS20230207204903', name: '【通用】Web 基础策略集', type: 'mod', field: '描述、适用范围', impact: '策略集基础信息变更，不影响已上线规则', risks: [],
+        sub: [
+          { t: '字段', k: '描述', before: 'Web 端通用基础策略集', after: 'Web 端与移动端通用基础策略集' },
+          { t: '字段', k: '适用范围', before: 'Web 端', after: 'Web 端 / 移动端' }
+        ]},
+      { set: 'SS20230207204903 【通用】Web 基础策略集', level: '检测器 · 指标', code: 'M20230208001', name: '账号注册时长', type: 'mod', field: '统计口径：24h → 72h', impact: '被 3 个策略共用，变更后立即生效', risks: ['RT-1'],
+        sub: [
+          { t: '字段', k: '统计口径（窗口）', before: '24h', after: '72h' },
+          { t: '字段', k: '统计方式', before: '注册时间距请求小时数', after: '注册时间距请求小时数（含设备换绑重算）' }
+        ]},
+      { set: 'SS20230207204903 【通用】Web 基础策略集', level: '检测器 · 名单匹配器', code: 'LM20230208009', name: '高风险 IP 名单', type: 'add', field: '新增检测器', impact: '引用名单「高风险 IP 库」本地不存在，规则仍会创建', risks: ['RT-3'],
+        sub: [
+          { t: '字段', k: '检测器类型', before: '—', after: '名单匹配器' },
+          { t: '字段', k: '引用名单', before: '—', after: '高风险 IP 库（本地不存在，仅提示）' },
+          { t: '字段', k: '匹配方式', before: '—', after: 'IP 前缀精确匹配' }
+        ]},
       { set: 'SS20230207204903 【通用】Web 基础策略集', level: '策略', code: 'S20230208095608', name: '本地语言异常', type: 'same', field: '—', impact: '无变化', risks: [] },
       { set: 'SS20230207204903 【通用】Web 基础策略集', level: '规则集', code: 'RS20230208001', name: '基础规则集', type: 'same', field: '—', impact: '无变化', risks: [] },
-      { set: 'SS20230207204903 【通用】Web 基础策略集', level: '规则', code: 'R20230208001', name: '注册地与语言不一致', type: 'mod', field: '条件逻辑 AND → OR；阈值 5 → 3', impact: '已上线规则，变更立即生效', risks: ['RT-2', 'RT-4'] },
-      { set: 'SS20230207204903 【通用】Web 基础策略集', level: '条件', code: 'C20230208001', name: '注册国家 ≠ IP 国家', type: 'add', field: '新增条件', impact: '随规则 R20230208001 一并生效', risks: [] },
-      { set: 'SS20230207204903 【通用】Web 基础策略集', level: '规则', code: 'R20230208005', name: '批量注册设备聚集', type: 'add', field: '新增规则（含 3 个条件）', impact: '新规则默认停用，需人工启用', risks: [] },
-      { set: 'SS20230208002 【通用】App 基础策略集', level: '策略', code: 'S20230209100302', name: '充值盗卡', type: 'mod', field: '状态：停用 → 启用', impact: '状态翻转，变更后立即生效', risks: ['RT-5'] },
-      { set: 'SS20230208002 【通用】App 基础策略集', level: '规则集', code: 'RS20230209002', name: '充值风控规则集', type: 'add', field: '新增规则集（含 2 条规则）', impact: '归属策略 S20230209100302', risks: [] },
-      { set: 'SS20230208002 【通用】App 基础策略集', level: '规则', code: 'R20230209101', name: '同卡多账号充值', type: 'add', field: '新增规则', impact: '引用检测器 M20230208001（共用）', risks: [] },
-      { set: 'SS20230208003 【新增】营销反作弊策略集', level: '策略集', code: 'SS20230208003', name: '营销反作弊策略集', type: 'add', field: '新增策略集（含 2 策略 / 3 规则）', impact: '策略集与下挂对象全部新建', risks: [] },
-      { set: 'SS20230208003 【新增】营销反作弊策略集', level: '策略', code: 'S20230210000512', name: '内容违规', type: 'add', field: '新增策略', impact: '归属策略集 SS20230208003', risks: ['RT-6'] },
-      { set: 'SS20230208003 【新增】营销反作弊策略集', level: '标签', code: 'T20230201006', name: '营销羊毛党', type: 'add', field: '新增标签', impact: '标签不存在，将自动创建', risks: [] }
+      { set: 'SS20230207204903 【通用】Web 基础策略集', level: '规则', code: 'R20230208001', name: '注册地与语言不一致', type: 'mod', field: '条件逻辑 AND → OR；阈值 5 → 3', impact: '已上线规则，变更立即生效', risks: ['RT-2', 'RT-4'],
+        sub: [
+          { t: '条件', k: 'C20230208002 · 注册语言与 IP 语言不一致', before: '阈值 5', after: '阈值 3' },
+          { t: '条件', k: 'C20230208001 · 注册国家 ≠ IP 国家', before: '不存在', after: '新增条件：注册国家 ≠ IP 国家' },
+          { t: '字段', k: '条件逻辑', before: 'C1 AND C2', after: 'C1 OR C2' }
+        ]},
+      { set: 'SS20230207204903 【通用】Web 基础策略集', level: '规则', code: 'R20230208005', name: '批量注册设备聚集', type: 'add', field: '新增规则（含 3 个条件）', impact: '新规则默认停用，需人工启用', risks: [],
+        sub: [
+          { t: '条件', k: 'C20230208051 · 同设备注册数', before: '—', after: '≥ 5（24h 窗口）' },
+          { t: '条件', k: 'C20230208052 · 注册 IP 归属地聚集', before: '—', after: '≥ 3 个地域' },
+          { t: '条件', k: 'C20230208053 · 设备指纹相似度', before: '—', after: '≥ 0.8' },
+          { t: '字段', k: '初始状态', before: '—', after: '停用（需人工启用）' }
+        ]},
+      { set: 'SS20230208002 【通用】App 基础策略集', level: '策略', code: 'S20230209100302', name: '充值盗卡', type: 'mod', field: '状态：停用 → 启用', impact: '状态翻转，变更后立即生效', risks: ['RT-5'],
+        sub: [
+          { t: '字段', k: '状态', before: '停用', after: '启用' }
+        ]},
+      { set: 'SS20230208002 【通用】App 基础策略集', level: '规则集', code: 'RS20230209002', name: '充值风控规则集', type: 'add', field: '新增规则集（含 2 条规则）', impact: '归属策略 S20230209100302', risks: [],
+        sub: [
+          { t: '字段', k: '所属策略', before: '—', after: '充值盗卡（S20230209100302）' },
+          { t: '字段', k: '规则数量', before: '—', after: '2' }
+        ]},
+      { set: 'SS20230208002 【通用】App 基础策略集', level: '规则', code: 'R20230209101', name: '同卡多账号充值', type: 'add', field: '新增规则', impact: '引用检测器 M20230208001（共用）', risks: [],
+        sub: [
+          { t: '条件', k: 'C20230209111 · 同卡绑定账号数', before: '—', after: '≥ 3（24h 窗口）' },
+          { t: '条件', k: 'C20230209112 · 充值金额', before: '—', after: '≥ 1000（24h 窗口）' },
+          { t: '字段', k: '状态', before: '—', after: '停用（需人工启用）' }
+        ]},
+      { set: 'SS20230208002 【通用】App 基础策略集', level: '规则', code: 'R20230209102', name: '短时间内多卡充值', type: 'add', field: '新增规则', impact: '归属充值风控规则集 RS20230209002', risks: [],
+        sub: [
+          { t: '条件', k: 'C20230209121 · 充值卡更换频次', before: '—', after: '≥ 2 次 / 10 分钟' },
+          { t: '字段', k: '状态', before: '—', after: '停用（需人工启用）' }
+        ]},
+      { set: 'SS20230208003 【新增】营销反作弊策略集', level: '策略集', code: 'SS20230208003', name: '营销反作弊策略集', type: 'add', field: '新增策略集（含 1 策略 / 1 规则）', impact: '策略集与下挂对象全部新建', risks: [],
+        sub: [
+          { t: '字段', k: '适用层级', before: '—', after: '业务层' },
+          { t: '字段', k: '适用范围', before: '—', after: '全端' }
+        ]},
+      { set: 'SS20230208003 【新增】营销反作弊策略集', level: '策略', code: 'S20230210000512', name: '内容违规', type: 'add', field: '新增策略', impact: '归属策略集 SS20230208003', risks: ['RT-6'],
+        sub: [
+          { t: '字段', k: '所属策略集', before: 'SS20230207204903（本地）', after: 'SS20230208003（配置文件）' },
+          { t: '字段', k: '状态', before: '—', after: '已上线' }
+        ]},
+      { set: 'SS20230208003 【新增】营销反作弊策略集', level: '标签', code: 'T20230201006', name: '营销羊毛党', type: 'add', field: '新增标签', impact: '标签不存在，将自动创建', risks: [],
+        sub: [
+          { t: '字段', k: '一级标签', before: '—', after: '营销标签' },
+          { t: '字段', k: '二级标签', before: '—', after: '营销羊毛党' },
+          { t: '字段', k: '可见性', before: '—', after: '不可见' }
+        ]}
     ],
     risks: [
       { id: 'RT-1', title: '共用检测器发生变更', desc: '指标 M20230208001「账号注册时长」被 3 个策略共用，统计口径由 24h 调整为 72h，变更将对这 3 个策略同时生效。' },
@@ -154,22 +249,50 @@ window.MOCK = {
     ]
   },
 
+  /* ---------- 导入执行（异步进度 · 按策略集逐一更新） ---------- */
+  importing: {
+    file: 'irisk-policy-overseas-social-20261208.zip',
+    taskId: 'IMPORT-20261208-1032',
+    total: { sets: 3, ok: 2, fail: 1, add: 8, mod: 4 },
+    tasks: [
+      { id: 'T1', set: 'SS20230207204903', name: '【通用】Web 基础策略集', status: 'success', add: 2, mod: 3, dur: '1.2s' },
+      { id: 'T2', set: 'SS20230208002', name: '【通用】App 基础策略集', status: 'success', add: 3, mod: 1, dur: '0.8s' },
+      { id: 'T3', set: 'SS20230208003', name: '【新增】营销反作弊策略集', status: 'fail', add: 0, mod: 0, dur: '—',
+        error: { stage: '写入检测器', objType: '检测器', code: 'D20230208009', field: 'detector.config', reason: '检测器 code 与本地现有对象冲突：本地策略集 SS20230207204903 下已存在同名检测器定义，无法写入，已回滚本策略集' } }
+    ],
+    failSets: [ 'SS20230208003' ]
+  },
+
   /* ---------- 执行结果 ---------- */
   result: {
-    success: {},
+    success: { mode: 'success', sets: 2, ok: 2, fail: 0, add: 5, mod: 4, failed: [] },
+    partial: {
+      mode: 'partial', sets: 3, ok: 2, fail: 1, add: 5, mod: 4,
+      failed: [
+        { set: 'SS20230208003', name: '【新增】营销反作弊策略集', stage: '写入检测器', objType: '检测器', code: 'D20230208009', field: 'detector.config',
+          reason: '检测器 code 与本地现有对象冲突：本地策略集 SS20230207204903 下已存在同名检测器定义，无法写入。本策略集已回滚，未产生任何变更；其余 2 个策略集已生效。' }
+      ]
+    },
     fail: {
-      error: { stage: '提交变更', objType: '规则', code: 'R20230208001', field: 'conditions[1].threshold', reason: '阈值 3 低于该指标允许的最小值 5，违反元数据约束 META-M20230208001-MIN' }
+      mode: 'fail', sets: 2, ok: 0, fail: 2, add: 0, mod: 0,
+      failed: [
+        { set: 'SS20230207204903', name: '【通用】Web 基础策略集', stage: '写入规则', objType: '规则', code: 'R20230208001', field: 'conditions[1].threshold',
+          reason: '阈值 3 低于该指标允许的最小值 5，违反元数据约束 META-M20230208001-MIN。本策略集已回滚，未产生任何变更。' },
+        { set: 'SS20230208002', name: '【通用】App 基础策略集', stage: '提交变更', objType: '策略', code: 'S20230209100302', field: 'status',
+          reason: '状态提交失败：该策略当前处于停用保护状态，需先解除保护。本策略集已回滚，未产生任何变更。' }
+      ]
     }
   },
 
   /* ---------- 导入记录 ---------- */
   imports: {
     rows: [
-      { file: 'irisk-policy-overseas-social-20261208.zip', project: '海外社交娱乐', add: 12, mod: 5, status: '导入成功', user: '郑英乐', time: '2026-12-08 10:32', dur: '4.9s' },
-      { file: 'irisk-policy-overseas-social-20261208-rc1.zip', project: '海外社交娱乐', add: 12, mod: 5, status: '导入失败', user: '郑英乐', time: '2026-12-08 09:15', dur: '5.4s', reason: '提交变更阶段约束校验失败：规则 R20230208001 阈值 3 低于指标允许的最小值 5' },
-      { file: 'irisk-policy-live-20261203.zip', project: '国内直播平台', add: 3, mod: 2, status: '导入成功', user: '郑英乐', time: '2026-12-03 09:12', dur: '3.2s' },
-      { file: 'irisk-policy-ecommerce-20261128.zip', project: '跨境电商交易', add: 8, mod: 0, status: '导入成功', user: '李楠', time: '2026-11-28 17:45', dur: '2.7s' },
-      { file: 'irisk-policy-finance-20261120.zip', project: '消费金融风控', add: 0, mod: 0, status: '导入失败', user: '李楠', time: '2026-11-20 11:02', dur: '1.9s', reason: '预处理「账号设备指纹聚合」写入失败：编码与本地已有检测器冲突，已写入的变更全部撤销' }
+      { file: 'irisk-policy-overseas-social-20261208.zip', project: '海外社交娱乐', add: 8, mod: 4, status: '导入成功', user: '郑英乐', time: '2026-12-08 10:32', dur: '4.9s', failSets: 0 },
+      { file: 'irisk-policy-overseas-social-20261208-rc1.zip', project: '海外社交娱乐', add: 6, mod: 3, status: '部分失败', user: '郑英乐', time: '2026-12-08 09:15', dur: '5.4s', failSets: 1, reason: '策略集 SS20230208003 处理失败并已回滚，其余 2 个策略集已生效' },
+      { file: 'irisk-policy-live-20261203.zip', project: '国内直播平台', add: 3, mod: 2, status: '导入成功', user: '郑英乐', time: '2026-12-03 09:12', dur: '3.2s', failSets: 0 },
+      { file: 'irisk-policy-ecommerce-20261128.zip', project: '跨境电商交易', add: 8, mod: 0, status: '导入成功', user: '李楠', time: '2026-11-28 17:45', dur: '2.7s', failSets: 0 },
+      { file: 'irisk-policy-finance-20261120.zip', project: '消费金融风控', add: 0, mod: 0, status: '导入失败', user: '李楠', time: '2026-11-20 11:02', dur: '1.9s', failSets: 2, reason: '2 个策略集均处理失败并已回滚，系统配置与导入前一致' },
+      { file: 'irisk-policy-overseas-social-20261208-v3.zip', project: '海外社交娱乐', add: 8, mod: 4, status: '导入中', user: '郑英乐', time: '2026-12-08 11:05', dur: '进行中', failSets: 0, running: true }
     ]
   },
 
