@@ -612,15 +612,6 @@
               <div class="stat same"><b>${sameN}</b><span>保持不变</span><small>code 与内容均一致，不做任何写入，不列入变更明细</small></div>
               <div class="stat blocked"><b>${blkN}</b><span>不可更新</span><small>引用参数或接口在本地不存在，本次不写入，保持系统现状</small></div>
             </div>
-            <div class="alert neutral count-note">${icon('info', 15)}<div><b>变更统计口径</b><p>${esc(u.countNote || '')}</p></div></div>
-            <div class="risk-block scope-block">
-              <div class="risk-h">${icon('shield', 15)} 同 code 对象的更新范围 <span class="muted">code 为判定依据，不允许变更；允许更新的属性按配置文件覆盖，其余属性保留本地值</span></div>
-              <div class="table-wrap"><table class="table scope-table">
-                <thead><tr><th style="width:110px">对象类型</th><th>允许更新</th><th style="width:210px">不更新（保留本地值）</th><th style="width:330px">引用校验</th></tr></thead>
-                <tbody>${u.updateScope.map(x => `<tr><td><b>${esc(x.type)}</b></td><td class="scope-allow">${esc(x.allow)}</td>
-                  <td class="scope-deny">${esc(x.deny)}</td><td class="scope-ref">${esc(x.ref)}</td></tr>`).join('')}</tbody>
-              </table></div>
-            </div>
             <div class="risk-block">
               <div class="risk-h">${icon('warning', 15)} 风险提示 <span class="muted">共 ${u.risks.length} 项</span></div>
               ${u.risks.map(r => `<div class="risk-item">
