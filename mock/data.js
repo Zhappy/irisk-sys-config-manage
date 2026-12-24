@@ -165,11 +165,23 @@ window.MOCK = {
     checks: [
       { name: '文件格式与版本', desc: '配置包格式 v2，兼容当前私有化系统 v3.6', state: 'pass' },
       { name: 'code 完整性', desc: '策略集 / 策略 / 规则集 / 规则 / 条件 code 均非空且唯一', state: 'pass' },
-      { name: '依赖引用', desc: '规则引用的检测器、标签均在包内或已存在于本地', state: 'warn', warn: '名单「高风险设备库」本地不存在' },
+      { name: '依赖引用', desc: '规则引用的检测器、标签均在包内或已存在于本地', state: 'pass' },
+      { name: '引用存在性', desc: '校验指标、规则、预处理、名单匹配器引用的变量参数、处理接口与名单库', state: 'warn', warn: '3 个对象引用的参数 / 接口在本地不存在，标记为不可更新' },
       { name: '归属校验', desc: 'code 相同但归属不同的对象将按「更新」覆盖', state: 'pass' }
     ],
-    summary: { add: 8, mod: 4, same: 2, risk: 6, del: 0 },
-    countNote: '统计口径：新增 / 修改按独立配置对象计数（策略集、检测器、策略、规则集、规则、标签）。条件、条件逻辑、动作作为所属规则的子明细，并入所属规则，不单独计数。',
+    summary: { add: 8, mod: 5, same: 2, blocked: 3, risk: 7 },
+    countNote: '统计口径：新增 / 修改按独立配置对象计数（策略集、检测器、策略、规则集、规则、标签）。条件、条件逻辑、动作作为所属规则的子明细，并入所属规则，不单独计数。不可更新的对象不计入新增 / 修改，本次不写入、保持系统现状；本次导入不删除任何对象。',
+    updateScope: [
+      { type: '策略', allow: '名称、描述、状态', deny: '创建人、创建时间（系统记录）', ref: '—' },
+      { type: '指标', allow: '名称、统计周期、主视角、从视角、统计函数、计算方式、计算步长、固定窗口、筛选条件、筛选条件逻辑关系、计算主体、存储类型、状态', deny: '创建人、创建时间（系统记录）',
+        ref: '主视角 / 从视角 / 筛选条件引用的参数本地不存在时不可更新；按「字段路径」设置时无法判定，默认存在' },
+      { type: '规则', allow: '名称、风险等级、风险标签、可见性、状态、条件（左变量、操作符、右变量、证据）、条件逻辑、熔断配置、灰度配置、描述、熔断开关、定时下线设置', deny: '创建人、创建时间（系统记录）',
+        ref: '条件引用的变量参数本地不存在时不可更新；按「字段路径」设置时无法判定，默认存在' },
+      { type: '预处理', allow: '名称、处理接口、接口入参、备注', deny: '创建人、创建时间（系统记录）',
+        ref: '接口入参引用的参数、处理接口本地不存在时不可更新；按「字段路径」设置时无法判定，默认存在' },
+      { type: '名单匹配器', allow: '名称、匹配字段、字段格式、匹配名单库名称、备注', deny: '创建人、创建时间（系统记录）',
+        ref: '匹配字段引用的参数本地不存在时不可更新；匹配名单库不存在时自动创建名单库，允许更新' }
+    ],
     diffs: [
       { set: 'SS20230207204903 【通用】Web 基础策略集', level: '策略集', code: 'SS20230207204903', name: '【通用】Web 基础策略集', type: 'mod', field: '描述、适用范围', impact: '策略集基础信息变更，不影响已上线规则', risks: [],
         sub: [
@@ -181,7 +193,18 @@ window.MOCK = {
           { t: '字段', k: '统计口径（窗口）', before: '24h', after: '72h' },
           { t: '字段', k: '统计方式', before: '注册时间距请求小时数', after: '注册时间距请求小时数（含设备换绑重算）' }
         ]},
-      { set: 'SS20230207204903 【通用】Web 基础策略集', level: '检测器 · 名单匹配器', code: 'LM20230208009', name: '高风险 IP 名单', type: 'add', field: '新增检测器', impact: '引用名单「高风险 IP 库」本地不存在，规则仍会创建', risks: ['RT-3'],
+      { set: 'SS20230207204903 【通用】Web 基础策略集', level: '检测器 · 指标', code: 'M20230208002', name: '登录 IP 变更次数', type: 'blocked', field: '主视角、统计周期、统计函数', impact: '主视角引用的参数在本地不存在，本次不更新，保持系统现状', risks: ['RT-7'],
+        sub: [
+          { t: '引用', k: '主视角引用参数 device.risk_score', before: '本地不存在', after: 'device.risk_score（配置文件）', miss: true },
+          { t: '字段', k: '统计周期', before: '24h', after: '1h' },
+          { t: '字段', k: '统计函数', before: 'count(distinct)', after: 'count(distinct ip)' }
+        ]},
+      { set: 'SS20230207204903 【通用】Web 基础策略集', level: '规则', code: 'R20230208006', name: '异常地理位置登录', type: 'blocked', field: '条件 C20230208061 左变量、风险等级', impact: '条件引用的变量参数在本地不存在，本次不更新，保持系统现状', risks: ['RT-7'],
+        sub: [
+          { t: '引用', k: '条件 C20230208061 左变量引用变量 V2026-0917', before: '本地不存在', after: 'V2026-0917（配置文件）', miss: true },
+          { t: '字段', k: '风险等级', before: '中风险', after: '高风险' }
+        ]},
+      { set: 'SS20230207204903 【通用】Web 基础策略集', level: '检测器 · 名单匹配器', code: 'LM20230208009', name: '高风险 IP 名单', type: 'add', field: '新增检测器', impact: '引用的名单库「高风险 IP 库」本地不存在，导入时自动创建名单库；名单数据不同步，需在本地补录', risks: ['RT-3'],
         sub: [
           { t: '字段', k: '检测器类型', before: '—', after: '名单匹配器' },
           { t: '字段', k: '引用名单', before: '—', after: '高风险 IP 库（本地不存在，仅提示）' },
@@ -204,7 +227,20 @@ window.MOCK = {
         ]},
       { set: 'SS20230208002 【通用】App 基础策略集', level: '策略', code: 'S20230209100302', name: '充值盗卡', type: 'mod', field: '状态：停用 → 启用', impact: '状态翻转，变更后立即生效', risks: ['RT-5'],
         sub: [
-          { t: '字段', k: '状态', before: '停用', after: '启用' }
+          { t: '字段', k: '状态', before: '停用', after: '启用' },
+          { t: '字段', k: '备注', before: '—', after: '充值场景核心策略' },
+          { t: '不更新', k: '创建人 / 创建时间', before: '郑英乐 / 2026-02-09 10:32', after: '系统记录，保留本地值，不参与比对' }
+        ]},
+      { set: 'SS20230208002 【通用】App 基础策略集', level: '检测器 · 预处理', code: 'P20230208003', name: '设备指纹解析', type: 'blocked', field: '处理接口、接口入参', impact: '处理接口在本地不存在，本次不更新，保持系统现状', risks: ['RT-7'],
+        sub: [
+          { t: '引用', k: '处理接口 PRE-2026-092', before: '本地不存在', after: 'PRE-2026-092（配置文件）', miss: true },
+          { t: '字段', k: '接口入参', before: 'device_id, os', after: 'device_id, os, app_version' }
+        ]},
+      { set: 'SS20230208002 【通用】App 基础策略集', level: '检测器 · 名单匹配器', code: 'LM20230208010', name: '高风险设备库匹配', type: 'mod', field: '匹配名单库：设备黑名单库 → 高风险设备库', impact: '匹配名单库「高风险设备库」本地不存在，将自动创建名单库；名单数据不同步，需在本地补录', risks: ['RT-3'],
+        sub: [
+          { t: '字段', k: '匹配名单库名称', before: '设备黑名单库', after: '高风险设备库（本地不存在，自动创建名单库）' },
+          { t: '字段', k: '匹配字段', before: 'device_id', after: 'device_id, ip' },
+          { t: '字段', k: '字段格式', before: '原始值', after: 'MD5 后匹配' }
         ]},
       { set: 'SS20230208002 【通用】App 基础策略集', level: '规则集', code: 'RS20230209002', name: '充值风控规则集', type: 'add', field: '新增规则集（含 2 条规则）', impact: '归属策略 S20230209100302', risks: [],
         sub: [
@@ -242,10 +278,11 @@ window.MOCK = {
     risks: [
       { id: 'RT-1', title: '共用检测器发生变更', desc: '指标 M20230208001「账号注册时长」被 3 个策略共用，统计口径由 24h 调整为 72h，变更将对这 3 个策略同时生效。' },
       { id: 'RT-2', title: '已上线规则变更立即生效', desc: '规则 R20230208001「注册地与语言不一致」处于已上线状态，条件逻辑与阈值变更将在导入成功后立即生效，无需二次发布。' },
-      { id: 'RT-3', title: '名单数据不在同步范围', desc: '名单匹配器 LM20230208009 引用的名单「高风险 IP 库」在本地不存在。名单数据不做同步，规则仍会正常创建，命中时按「未命中」处理，请后续在本地补录名单。' },
+      { id: 'RT-3', title: '名单数据不在同步范围', desc: '名单匹配器 LM20230208009、LM20230208010 引用的名单库「高风险 IP 库」「高风险设备库」在本地不存在，导入时将自动创建名单库（仅创建库，不同步名单数据）；规则正常创建，命中时按「未命中」处理，请后续在本地补录名单。' },
       { id: 'RT-4', title: '本地人工修改将被覆盖', desc: '规则 R20230208001 在 2026-12-02 被本地修改过（操作人：李楠）。本次导入将以配置文件内容覆盖本地修改。' },
       { id: 'RT-5', title: '策略状态发生翻转', desc: '策略 S20230209100302「充值盗卡」状态由「停用」变为「启用」，导入后立即参与线上检测。' },
-      { id: 'RT-6', title: 'code 归属发生变化', desc: '策略 S20230210000512 的 code 已存在于本地，但归属策略集不同。按规则将判定为「更新」并覆盖归属关系。' }
+      { id: 'RT-6', title: 'code 归属发生变化', desc: '策略 S20230210000512 的 code 已存在于本地，但归属策略集不同。按规则将判定为「更新」并覆盖归属关系。' },
+      { id: 'RT-7', title: '引用参数在本地不存在', desc: '3 个对象（指标 M20230208002、规则 R20230208006、预处理 P20230208003）引用的参数或接口在本地不存在，差异对比中标记为「不可更新」：本次不写入、保持系统现状，不影响所属策略集内其他对象的更新。' }
     ]
   },
 
@@ -253,10 +290,10 @@ window.MOCK = {
   importing: {
     file: 'irisk-policy-overseas-social-20261208.zip',
     taskId: 'IMPORT-20261208-1032',
-    total: { sets: 3, ok: 2, fail: 1, add: 8, mod: 4 },
+    total: { sets: 3, ok: 2, fail: 1, add: 8, mod: 5, blocked: 3 },
     tasks: [
       { id: 'T1', set: 'SS20230207204903', name: '【通用】Web 基础策略集', status: 'success', add: 2, mod: 3, dur: '1.2s' },
-      { id: 'T2', set: 'SS20230208002', name: '【通用】App 基础策略集', status: 'success', add: 3, mod: 1, dur: '0.8s' },
+      { id: 'T2', set: 'SS20230208002', name: '【通用】App 基础策略集', status: 'success', add: 3, mod: 2, dur: '0.8s' },
       { id: 'T3', set: 'SS20230208003', name: '【新增】营销反作弊策略集', status: 'fail', add: 0, mod: 0, dur: '—',
         error: { stage: '写入检测器', objType: '检测器', code: 'D20230208009', field: 'detector.config', reason: '检测器 code 与本地现有对象冲突：本地策略集 SS20230207204903 下已存在同名检测器定义，无法写入，已回滚本策略集' } }
     ],
@@ -265,16 +302,16 @@ window.MOCK = {
 
   /* ---------- 执行结果 ---------- */
   result: {
-    success: { mode: 'success', sets: 2, ok: 2, fail: 0, add: 5, mod: 4, failed: [] },
+    success: { mode: 'success', sets: 2, ok: 2, fail: 0, add: 5, mod: 5, blocked: 3, failed: [] },
     partial: {
-      mode: 'partial', sets: 3, ok: 2, fail: 1, add: 5, mod: 4,
+      mode: 'partial', sets: 3, ok: 2, fail: 1, add: 5, mod: 5, blocked: 3,
       failed: [
         { set: 'SS20230208003', name: '【新增】营销反作弊策略集', stage: '写入检测器', objType: '检测器', code: 'D20230208009', field: 'detector.config',
           reason: '检测器 code 与本地现有对象冲突：本地策略集 SS20230207204903 下已存在同名检测器定义，无法写入。本策略集已回滚，未产生任何变更；其余 2 个策略集已生效。' }
       ]
     },
     fail: {
-      mode: 'fail', sets: 2, ok: 0, fail: 2, add: 0, mod: 0,
+      mode: 'fail', sets: 2, ok: 0, fail: 2, add: 0, mod: 0, blocked: 3,
       failed: [
         { set: 'SS20230207204903', name: '【通用】Web 基础策略集', stage: '写入规则', objType: '规则', code: 'R20230208001', field: 'conditions[1].threshold',
           reason: '阈值 3 低于该指标允许的最小值 5，违反元数据约束 META-M20230208001-MIN。本策略集已回滚，未产生任何变更。' },

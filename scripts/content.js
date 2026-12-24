@@ -37,7 +37,7 @@
     '待同步': 'orange', '配置中': 'gray', '未上线': 'orange', '已回滚': 'orange', '处理成功': 'green' };
   function tag(s, extra) { return `<span class="tag ${TAGS[s] || 'gray'} ${extra || ''}">${esc(s)}</span>`; }
   function diffTag(t) {
-    const map = { add: ['新增', 'green'], mod: ['修改', 'orange'], same: ['不变', 'gray'], del: ['删除', 'red'] };
+    const map = { add: ['新增', 'green'], mod: ['修改', 'orange'], same: ['不变', 'gray'], del: ['删除', 'red'], blocked: ['不可更新', 'red'] };
     const m = map[t] || map.same;
     return `<span class="tag ${m[1]}">${m[0]}</span>`;
   }
@@ -550,7 +550,7 @@
   function upload() {
     const U = M().upload;
     const cnt = t => U.diffs.filter(d => d.type === t);
-    const addN = cnt('add').length, modN = cnt('mod').length, sameN = cnt('same').length;
+    const addN = cnt('add').length, modN = cnt('mod').length, sameN = cnt('same').length, blkN = cnt('blocked').length;
     const total = addN + modN;
     const order = ['策略集', '检测器', '策略', '规则集', '规则', '条件', '标签'];
     const breakdown = t => order.map(l => ({ l, n: cnt(t).filter(d => d.level.startsWith(l)).length })).filter(x => x.n).map(x => `${x.l} ${x.n}`).join(' · ');
@@ -598,21 +598,29 @@
         <div class="card" data-span="12" data-stage="check" hidden>
           <div class="card-head"><div class="card-title">② 前置校验</div></div>
           <div class="card-body"><div class="check-list">${checks}</div>
-            <div class="alert warning" style="margin-top:12px">${icon('warning', 15)}<div><b>名单数据不在同步范围，不阻断导入</b><p>名单数据不在同步范围内，缺失名单不会导致规则创建失败，请在导入后于本地补录。</p></div></div>
+            <div class="alert warning" style="margin-top:12px">${icon('warning', 15)}<div><b>名单数据不在同步范围，不阻断导入</b><p>名单库在本地不存在时将自动创建名单库（仅创建库，不同步名单数据），名单数据需在导入后于本地补录。</p></div></div>
           </div>
         </div>
 
         <div class="card" data-span="12" data-stage="diff" hidden>
-          <div class="card-head"><div><div class="card-title">③ 与当前系统配置比对</div><div class="card-sub">对比完成于 2026-12-08 10:26，共识别 ${total} 项变更（新增 ${addN} · 更新 ${modN}）、${u.risks.length} 项风险提示</div></div>
-            <div class="card-tools">${seg([{ k: 'all', t: `全部 ${addN + modN}` }, { k: 'add', t: `新增 ${addN}` }, { k: 'mod', t: `修改 ${modN}` }], 'all', 'diff')}</div></div>
+          <div class="card-head"><div><div class="card-title">③ 与当前系统配置比对</div><div class="card-sub">对比完成于 2026-12-08 10:26，共识别 ${total} 项变更（新增 ${addN} · 更新 ${modN}）、${u.risks.length} 项风险提示、${blkN} 项不可更新</div></div>
+            <div class="card-tools">${seg([{ k: 'all', t: `全部 ${addN + modN + blkN}` }, { k: 'add', t: `新增 ${addN}` }, { k: 'mod', t: `修改 ${modN}` }, { k: 'blocked', t: `不可更新 ${blkN}` }], 'all', 'diff')}</div></div>
           <div class="card-body">
             <div class="stat-grid">
               <div class="stat add"><b>${addN}</b><span>新增对象</span><small>${breakdown('add')}</small></div>
               <div class="stat mod"><b>${modN}</b><span>变更对象</span><small>${breakdown('mod')}</small></div>
               <div class="stat same"><b>${sameN}</b><span>保持不变</span><small>code 与内容均一致，不做任何写入，不列入变更明细</small></div>
-              <div class="stat del"><b>0</b><span>删除对象</span><small>本次导入不删除任何策略或规则</small></div>
+              <div class="stat blocked"><b>${blkN}</b><span>不可更新</span><small>引用参数或接口在本地不存在，本次不写入，保持系统现状</small></div>
             </div>
             <div class="alert neutral count-note">${icon('info', 15)}<div><b>变更统计口径</b><p>${esc(u.countNote || '')}</p></div></div>
+            <div class="risk-block scope-block">
+              <div class="risk-h">${icon('shield', 15)} 同 code 对象的更新范围 <span class="muted">code 为判定依据，不允许变更；允许更新的属性按配置文件覆盖，其余属性保留本地值</span></div>
+              <div class="table-wrap"><table class="table scope-table">
+                <thead><tr><th style="width:110px">对象类型</th><th>允许更新</th><th style="width:210px">不更新（保留本地值）</th><th style="width:330px">引用校验</th></tr></thead>
+                <tbody>${u.updateScope.map(x => `<tr><td><b>${esc(x.type)}</b></td><td class="scope-allow">${esc(x.allow)}</td>
+                  <td class="scope-deny">${esc(x.deny)}</td><td class="scope-ref">${esc(x.ref)}</td></tr>`).join('')}</tbody>
+              </table></div>
+            </div>
             <div class="risk-block">
               <div class="risk-h">${icon('warning', 15)} 风险提示 <span class="muted">共 ${u.risks.length} 项</span></div>
               ${u.risks.map(r => `<div class="risk-item">
@@ -633,7 +641,7 @@
         </div>
       </div>
       <div class="confirm-bar" data-stage="diff" hidden>
-        <div><b>确认导入 ${total} 项变更？</b><span>确认后按策略集逐一更新：单个策略集内任一环节失败，将回退该策略集并继续处理下一个；导入在后台异步执行，关闭本页不影响进度。导入过程将影响线上过检数据，请确认当前处于业务低峰期。</span></div>
+        <div><b>确认导入 ${total} 项变更？</b><span>确认后按策略集逐一更新：单个策略集内任一环节失败，将回退该策略集并继续处理下一个；${blkN} 个不可更新对象本次不写入，保持系统现状。导入在后台异步执行，关闭本页不影响进度。导入过程将影响线上过检数据，请确认当前处于业务低峰期。</span></div>
         <div class="confirm-acts">
           <button class="btn" data-act="cancel">取消</button>
           <button class="btn primary" data-act="confirm">${icon('check', 15)} 确认导入</button>
@@ -642,7 +650,8 @@
   }
   function mountUpload(root) {
     const u = M().upload;
-    const total = u.diffs.filter(d => d.type !== 'same').length;
+    const blkN = u.diffs.filter(d => d.type === 'blocked').length;
+    const total = u.diffs.filter(d => d.type === 'add' || d.type === 'mod').length;
     const setStep = n => root.querySelectorAll('.step').forEach((s, i) => s.classList.toggle('on', i <= n));
     const picked = root.querySelector('[data-picked]'), parseBtn = root.querySelector('[data-parse]'), drop = root.querySelector('[data-drop]');
     const fill = f => {
@@ -692,8 +701,9 @@
         const hasSub = (d.sub && d.sub.length) ? d.sub.length : 0;
         const subRows = hasSub ? `<div class="diff-sub"><table class="table sub-table">
           <thead><tr><th style="width:90px">明细类型</th><th>明细项</th><th style="width:230px">当前值</th><th style="width:240px">目标值（配置文件）</th></tr></thead>
-          <tbody>${d.sub.map(x => `<tr><td><span class="dt ${x.t === '条件' ? 'dt-cond' : 'dt-field'}">${esc(x.t)}</span></td>
-            <td>${esc(x.k)}</td><td class="mono diff-old">${esc(x.before)}</td><td class="mono diff-new">${esc(x.after)}</td></tr>`).join('')}</tbody>
+          <tbody>${d.sub.map(x => `<tr><td><span class="dt ${x.t === '条件' ? 'dt-cond' : x.t === '引用' ? 'dt-ref' : x.t === '不更新' ? 'dt-skip' : 'dt-field'}">${esc(x.t)}</span></td>
+            <td>${esc(x.k)}</td><td class="${x.t === '不更新' ? 'mono' : 'mono diff-old'}">${esc(x.before)}</td>
+            <td class="${x.t === '不更新' ? 'mono muted' : x.miss ? 'mono diff-miss' : 'mono diff-new'}">${esc(x.after)}</td></tr>`).join('')}</tbody>
         </table></div>` : '';
         return `<tr class="diff-main${hasSub ? ' has-sub' : ''}" data-main="${idx}">
         <td><span class="lvl lvl-${esc(d.level.split(' ')[0])}">${esc(d.level)}</span></td>
@@ -741,12 +751,15 @@
           <div class="alert danger" style="margin-top:12px">${icon('warning', 15)}<div><b>本次导入存在 ${u.risks.length} 项风险，请逐项确认</b>
           <p>已上线规则的变更将在导入成功后立即生效；共用检测器的变更会同时影响引用它的全部策略；本地人工修改将被覆盖。</p></div></div>
           <div class="confirm-list">${u.risks.map(r => `<div class="confirm-item"><span class="risk-id">${r.id}</span><div><b>${esc(r.title)}</b><span>${esc(r.desc)}</span></div></div>`).join('')}</div>
-          <label class="chk confirm-chk"><input type="checkbox" data-agree> 我已知晓上述变更会立即生效，并确认覆盖本地人工修改</label>`,
+          <label class="chk confirm-chk"><input type="checkbox" data-agree> 我已知晓上述变更会立即生效，并确认覆盖本地人工修改</label>
+          ${blkN ? `<label class="chk confirm-chk"><input type="checkbox" data-blocked> 我已知晓 ${blkN} 个对象因引用参数在系统中不存在，本次不会更新</label>` : ''}`,
         onMount: ov => {
           const ok = ov.querySelector('[data-ok]'); ok.disabled = true;
           const peak = ov.querySelector('[data-peak]'), agree = ov.querySelector('[data-agree]');
-          const gate = () => { ok.disabled = !(peak.checked && agree.checked); };
+          const blk = ov.querySelector('[data-blocked]');
+          const gate = () => { ok.disabled = !(peak.checked && agree.checked && (!blk || blk.checked)); };
           peak.addEventListener('change', gate); agree.addEventListener('change', gate);
+          if (blk) blk.addEventListener('change', gate);
         },
         onOk: (ov, ok) => loading(ok, () => location.href = 'importing.html', 900)
       });
@@ -786,7 +799,7 @@
             <div class="imp-overview">
               <div class="imp-total"><b data-total-done>0</b><span>/ ${im.total.sets} 个策略集已完成</span></div>
               <div class="imp-bar"><span data-imp-bar></span></div>
-              <div class="imp-tags"><span>新增 <b>${im.total.add}</b></span><span>修改 <b>${im.total.mod}</b></span><span>策略集 <b>${im.total.sets}</b></span></div>
+              <div class="imp-tags"><span>新增 <b>${im.total.add}</b></span><span>修改 <b>${im.total.mod}</b></span><span>不可更新 <b>${im.total.blocked}</b></span><span>策略集 <b>${im.total.sets}</b></span></div>
             </div>
             <div class="imp-list" data-tasks>
               ${im.tasks.map(x => taskRow(x, 'queued')).join('')}
@@ -902,14 +915,15 @@
       : mode === 'fail' ? r.failed.map((f, i) => ({ id: 'F' + (i + 1), set: f.set, name: f.name, status: 'fail', add: 0, mod: 0, dur: '—', error: f }))
       : imp;
     const committed = r.add + r.mod;
-    const changedAll = M().upload.diffs.filter(d => d.type !== 'same' && !d.set.includes('SS20230208003'));
+    const changedAll = M().upload.diffs.filter(d => (d.type === 'add' || d.type === 'mod') && !d.set.includes('SS20230208003'));
+    const blocked = M().upload.diffs.filter(d => d.type === 'blocked');
     const detailRows = changedAll.map(d => `<tr><td>${diffTag(d.type)}</td><td><span class="lvl lvl-${esc(d.level.split(' ')[0])}">${esc(d.level)}</span></td>
       <td class="mono">${esc(d.code)}</td><td>${esc(d.name)}</td><td>${esc(d.field)}</td></tr>`).join('');
     const meta = '<span>2026-12-08 09:15:09</span><span>耗时 5.4s</span><span>操作人 郑英乐</span>';
     const banner = mode === 'success'
       ? `<div class="banner success"><span class="banner-ico">${icon('check-circle', 22)}</span><div class="banner-b">
           <div class="banner-t">导入成功 <span class="tag green">全部策略集已生效</span></div>
-          <div class="banner-d">${r.sets} 个策略集全部处理完成，本次成功写入新增 ${r.add} 项、修改 ${r.mod} 项，变更已立即生效。</div>
+          <div class="banner-d">${r.sets} 个策略集全部处理完成，本次成功写入新增 ${r.add} 项、修改 ${r.mod} 项，变更已立即生效；${r.blocked} 个对象因引用参数在系统中不存在未更新，保持系统现状。</div>
           <div class="banner-m">${meta}</div></div></div>`
       : mode === 'fail'
       ? `<div class="banner danger"><span class="banner-ico">${icon('x-circle', 22)}</span><div class="banner-b">
@@ -918,7 +932,7 @@
           <div class="banner-m">${meta}</div></div></div>`
       : `<div class="banner partial"><span class="banner-ico">${icon('warning', 22)}</span><div class="banner-b">
           <div class="banner-t">导入部分成功 <span class="tag orange">${r.ok} 个策略集生效 · ${r.fail} 个失败已回滚</span></div>
-          <div class="banner-d">${r.ok} 个策略集处理成功并已生效（新增 ${r.add} 项、修改 ${r.mod} 项）；${r.fail} 个策略集处理失败并已回滚到导入前状态，未产生任何变更。请查看下方失败点，下载执行日志定位失败原因。</div>
+          <div class="banner-d">${r.ok} 个策略集处理成功并已生效（新增 ${r.add} 项、修改 ${r.mod} 项，${r.blocked} 个不可更新对象未写入）；${r.fail} 个策略集处理失败并已回滚到导入前状态，未产生任何变更。请查看下方失败点，下载执行日志定位失败原因。</div>
           <div class="banner-m">${meta}</div></div></div>`;
     const taskRows = tasks.map(t => `<div class="set-task ${t.status}">
       <div class="set-task-l"><span class="set-dot ${t.status}"></span><div><b>${esc(t.name)}</b><span class="mono">${esc(t.set)}</span></div></div>
@@ -937,6 +951,12 @@
         <div class="err-reason"><span>失败原因</span><p>${esc(f.reason)}</p></div>
         <button class="btn small" data-copy-err="${esc(f.code)}">${icon('copy', 13)} 复制诊断信息</button>
       </div>`).join('')}</div></div>` : '';
+    const blockedCard = (mode !== 'fail' && blocked.length) ? `<div class="card" data-span="12"><div class="card-head"><div><div class="card-title">不可更新对象（未写入）</div>
+      <div class="card-sub">以下对象引用的参数或接口在本地不存在，本次保持系统现状；不影响所属策略集内其他对象的更新</div></div></div>
+      <div class="card-body flush">${table([
+        { text: '变更', w: '80px' }, { text: '类型', w: '130px' }, { text: 'code' }, { text: '名称' }, { text: '不可更新原因' }
+      ], blocked.map(d => `<tr><td>${diffTag(d.type)}</td><td><span class="lvl lvl-${esc(d.level.split(' ')[0])}">${esc(d.level)}</span></td>
+        <td class="mono">${esc(d.code)}</td><td>${esc(d.name)}</td><td>${esc(d.impact)}</td></tr>`).join(''))}</div></div>` : '';
     const successCards = committed > 0 ? `
         <div class="card" data-span="12"><div class="card-head"><div><div class="card-title">变更摘要</div></div></div>
           <div class="card-body"><div class="stat-grid two">
@@ -948,7 +968,7 @@
     const title = mode === 'success' ? '导入结果 · 成功' : mode === 'fail' ? '导入结果 · 失败' : '导入结果 · 部分失败';
     return head(title, '项目「海外社交娱乐」 · 2026-12-08 09:15',
         `<button class="btn" data-act="log">${icon('download', 15)} 下载执行日志文件</button>`)
-      + `<div class="content">${banner}${taskCard}${successCards}${errCard}</div>`;
+      + `<div class="content">${banner}${taskCard}${successCards}${blockedCard}${errCard}</div>`;
   }
   function mountResult(root) {
     root.querySelectorAll('[data-copy-err]').forEach(b => b.addEventListener('click', () => {

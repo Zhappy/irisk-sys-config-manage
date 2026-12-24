@@ -341,3 +341,22 @@ tr[data-imp] td.fail-reason { white-space: normal; font-size: var(--fs-12); colo
 
 /* 详情基础信息字段（分层视图右栏） */
 .kv-2 { grid-template-columns: 1fr; }
+
+/* ---------- 统计卡：不可更新 ---------- */
+.stat.blocked::before { background: var(--danger); } .stat.blocked { background: linear-gradient(90deg, var(--danger-bg), #fff 70%); }
+.stat.blocked b { color: var(--danger); }
+
+/* ---------- 子表明细：引用校验 / 不更新 ---------- */
+.dt-ref { background: #FDECEA; color: #B42318; }
+.dt-skip { background: #F2F4F7; color: var(--text-3); }
+.diff-miss { color: #B42318 !important; font-weight: 600 !important; }
+
+/* ---------- 同 code 对象的更新范围 ---------- */
+.scope-block { margin-top: 14px; }
+.scope-block .risk-h { flex-wrap: wrap; }
+.scope-table { font-size: var(--fs-12); }
+.scope-table th { font-size: 11px; }
+.scope-table td { vertical-align: top; line-height: 20px; }
+.scope-allow { color: var(--text-2); }
+.scope-deny { color: var(--text-3); }
+.scope-ref { color: var(--text-3); }
