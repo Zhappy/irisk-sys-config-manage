@@ -598,7 +598,7 @@
         <div class="card" data-span="12" data-stage="check" hidden>
           <div class="card-head"><div class="card-title">② 前置校验</div></div>
           <div class="card-body"><div class="check-list">${checks}</div>
-            <div class="alert warning" style="margin-top:12px">${icon('warning', 15)}<div><b>名单数据不在同步范围，不阻断导入</b><p>名单库在本地不存在时将自动创建名单库（仅创建库，不同步名单数据），名单数据需在导入后于本地补录。</p></div></div>
+            <div class="alert warning" style="margin-top:12px">${icon('warning', 15)}<div><b>名单数据不在同步范围，不阻断导入</b><p>名单库在当前系统中不存在时将自动创建名单库（仅创建库，不同步名单数据），名单数据需在导入后于本地补录。</p></div></div>
           </div>
         </div>
 
@@ -610,7 +610,7 @@
               <div class="stat add"><b>${addN}</b><span>新增对象</span><small>${breakdown('add')}</small></div>
               <div class="stat mod"><b>${modN}</b><span>变更对象</span><small>${breakdown('mod')}</small></div>
               <div class="stat same"><b>${sameN}</b><span>保持不变</span><small>code 与内容均一致，不做任何写入，不列入变更明细</small></div>
-              <div class="stat blocked"><b>${blkN}</b><span>不可更新</span><small>引用参数或接口在本地不存在，本次不写入，保持系统现状</small></div>
+              <div class="stat blocked"><b>${blkN}</b><span>不可更新</span><small>引用参数或接口在当前系统中不存在，本次不写入，保持系统现状</small></div>
             </div>
             <div class="risk-block">
               <div class="risk-h">${icon('warning', 15)} 风险提示 <span class="muted">共 ${u.risks.length} 项</span></div>
@@ -692,7 +692,7 @@
         const hasSub = (d.sub && d.sub.length) ? d.sub.length : 0;
         const subRows = hasSub ? `<div class="diff-sub"><table class="table sub-table">
           <thead><tr><th style="width:90px">明细类型</th><th>明细项</th><th style="width:230px">当前值</th><th style="width:240px">目标值（配置文件）</th></tr></thead>
-          <tbody>${d.sub.map(x => `<tr><td><span class="dt ${x.t === '条件' ? 'dt-cond' : x.t === '引用' ? 'dt-ref' : x.t === '不更新' ? 'dt-skip' : 'dt-field'}">${esc(x.t)}</span></td>
+          <tbody>${d.blockNote ? `<tr class="ref-note"><td colspan="4"><div class="alert danger">${icon('warning', 14)}<div><b>引用校验不通过，该对象不可更新</b><p>${esc(d.blockNote)}</p></div></div></td></tr>` : ''}${d.sub.map(x => `<tr><td><span class="dt ${x.t === '条件' ? 'dt-cond' : x.t === '引用' ? 'dt-ref' : x.t === '不更新' ? 'dt-skip' : 'dt-field'}">${esc(x.t)}</span></td>
             <td>${esc(x.k)}</td><td class="${x.t === '不更新' ? 'mono' : 'mono diff-old'}">${esc(x.before)}</td>
             <td class="${x.t === '不更新' ? 'mono muted' : x.miss ? 'mono diff-miss' : 'mono diff-new'}">${esc(x.after)}</td></tr>`).join('')}</tbody>
         </table></div>` : '';
@@ -944,7 +944,7 @@
         <button class="btn small" data-copy-err="${esc(f.code)}">${icon('copy', 13)} 复制诊断信息</button>
       </div>`).join('')}</div></div>` : '';
     const blockedCard = (mode !== 'fail' && blocked.length) ? `<div class="card" data-span="12"><div class="card-head"><div><div class="card-title">不可更新对象（未写入）</div>
-      <div class="card-sub">以下对象引用的参数或接口在本地不存在，本次保持系统现状；不影响所属策略集内其他对象的更新</div></div></div>
+      <div class="card-sub">以下对象引用的参数或接口在当前系统中不存在，本次保持系统现状；不影响所属策略集内其他对象的更新</div></div></div>
       <div class="card-body flush">${table([
         { text: '变更', w: '80px' }, { text: '类型', w: '130px' }, { text: 'code' }, { text: '名称' }, { text: '不可更新原因' }
       ], blocked.map(d => `<tr><td>${diffTag(d.type)}</td><td><span class="lvl lvl-${esc(d.level.split(' ')[0])}">${esc(d.level)}</span></td>

@@ -267,3 +267,9 @@ tr[data-imp] td:nth-child(2) { white-space: nowrap; }
 tr[data-imp] td.fail-reason { white-space: normal; font-size: var(--fs-12); color: var(--text-3); }
 .table td.nowrap { white-space: nowrap; }
 
+
+/* 不可更新对象：引用校验不通过说明 */
+.sub-table tr.ref-note > td { padding: 0; background: #FFF7F6; }
+.sub-table tr.ref-note .alert { margin: 0; border-radius: 0; }
+.sub-table tr.ref-note .alert b { font-size: var(--fs-13); }
+.sub-table tr.ref-note .alert p { color: #B42318; }
