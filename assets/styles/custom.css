@@ -153,6 +153,9 @@ body.has-confirm #page-host { padding-bottom: 120px; }
 .confirm-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .confirm-acts .link { margin-right: 6px; font-size: var(--fs-12); }
 .confirm-list { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; max-height: 260px; overflow: auto; }
+/* 导入前确认：风险清单整体展示，内容超高时随弹窗主体滚动 */
+.modal.confirm-import { max-height: calc(100vh - 40px); }
+.modal.confirm-import .confirm-list { max-height: none; overflow: visible; }
 .confirm-item { display: grid; grid-template-columns: 56px 1fr; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
 .confirm-item b { display: block; font-size: var(--fs-13); font-weight: 500; color: var(--text); }
 .confirm-item span { font-size: var(--fs-12); color: var(--text-3); }

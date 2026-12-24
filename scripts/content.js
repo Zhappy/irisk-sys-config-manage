@@ -754,6 +754,7 @@
           <label class="chk confirm-chk"><input type="checkbox" data-agree> 我已知晓上述变更会立即生效，并确认覆盖本地人工修改</label>
           ${blkN ? `<label class="chk confirm-chk"><input type="checkbox" data-blocked> 我已知晓 ${blkN} 个对象因引用参数在系统中不存在，本次不会更新</label>` : ''}`,
         onMount: ov => {
+          ov.querySelector('.modal').classList.add('confirm-import');
           const ok = ov.querySelector('[data-ok]'); ok.disabled = true;
           const peak = ov.querySelector('[data-peak]'), agree = ov.querySelector('[data-agree]');
           const blk = ov.querySelector('[data-blocked]');
