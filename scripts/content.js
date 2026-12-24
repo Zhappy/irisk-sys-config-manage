@@ -610,7 +610,7 @@
               <div class="stat add"><b>${addN}</b><span>新增对象</span><small>${breakdown('add')}</small></div>
               <div class="stat mod"><b>${modN}</b><span>变更对象</span><small>${breakdown('mod')}</small></div>
               <div class="stat same"><b>${sameN}</b><span>保持不变</span><small>code 与内容均一致，不做任何写入，不列入变更明细</small></div>
-              <div class="stat blocked"><b>${blkN}</b><span>不可更新</span><small>引用参数或接口在当前系统中不存在，本次不写入，保持系统现状</small></div>
+              <div class="stat blocked"><b>${blkN}</b><span>不可更新</span><small>配置文件引用的参数或接口在当前系统中不存在，本次不写入，保持系统现状</small></div>
             </div>
             <div class="risk-block">
               <div class="risk-h">${icon('warning', 15)} 风险提示 <span class="muted">共 ${u.risks.length} 项</span></div>
@@ -944,7 +944,7 @@
         <button class="btn small" data-copy-err="${esc(f.code)}">${icon('copy', 13)} 复制诊断信息</button>
       </div>`).join('')}</div></div>` : '';
     const blockedCard = (mode !== 'fail' && blocked.length) ? `<div class="card" data-span="12"><div class="card-head"><div><div class="card-title">不可更新对象（未写入）</div>
-      <div class="card-sub">以下对象引用的参数或接口在当前系统中不存在，本次保持系统现状；不影响所属策略集内其他对象的更新</div></div></div>
+      <div class="card-sub">以下对象在配置文件中引用的参数或接口在当前系统中不存在，本次保持系统现状；不影响所属策略集内其他对象的更新</div></div></div>
       <div class="card-body flush">${table([
         { text: '变更', w: '80px' }, { text: '类型', w: '130px' }, { text: 'code' }, { text: '名称' }, { text: '不可更新原因' }
       ], blocked.map(d => `<tr><td>${diffTag(d.type)}</td><td><span class="lvl lvl-${esc(d.level.split(' ')[0])}">${esc(d.level)}</span></td>
